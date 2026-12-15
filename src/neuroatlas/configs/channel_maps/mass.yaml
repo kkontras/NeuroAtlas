@@ -42,6 +42,7 @@ channels_used:
 - O1
 - O2
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     Fp1: FP1
     Fp2: FP2

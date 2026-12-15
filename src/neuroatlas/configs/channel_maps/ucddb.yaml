@@ -6,6 +6,9 @@ channels_used:
 - C3A2
 - C4A1
 per_model:
+  axon:
+    C3A2: C3-A2
+    C4A1: C4-A1
   eegpt:
     C3A2: C3
     C4A1: C4
@@ -55,6 +58,7 @@ per_model:
     C3A2: C3A2
     C4A1: C4A1
 notes:
+  axon: "Expand concatenated bipolar labels."
   eegpt: Pre-referenced bipolars → referential 10-20 anchors. Paper pretrained unipolar; the bipolar→unipolar mapping is an approximation.
   labram: Pre-referenced bipolars → standard_1020 referential anchors.
   neurolm: Pre-referenced bipolars → referential 10-20 anchors.

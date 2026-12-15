@@ -6,6 +6,7 @@ channels_used:
 - EEG Fpz-Cz
 - EEG Pz-Oz
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     EEG Fpz-Cz: FPZ
     EEG Pz-Oz: PZ

@@ -22,6 +22,7 @@ channels_used:
   [FP1, FP2, F7, F3, FZ, F4, F8, T3, C3, CZ, C4, T4, T5, P3, PZ, P4, T6, O1, O2]
 
 per_model:
+  axon: {mode: label_pass_through}
   reve:
     # REVE's published position bank carries the upper-case and old 10-20
     # temporal spellings (FP1, FZ, T3-T6) the recordings use.

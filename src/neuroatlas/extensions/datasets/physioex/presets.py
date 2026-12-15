@@ -229,6 +229,11 @@ def biot_pipeline() -> PreprocessingPipeline:
     return _foundation_resample_only(200.0)
 
 
+def axon_pipeline() -> PreprocessingPipeline:
+    """AXON: resample to 200 Hz (30s = 6000 samples)."""
+    return _foundation_resample_only(200.0)
+
+
 def cbramod_pipeline() -> PreprocessingPipeline:
     """CBraMod: resample to 200 Hz (30s = 6000 samples)."""
     return _foundation_resample_only(200.0)
@@ -259,6 +264,7 @@ PRESETS = {
     "time_domain": time_domain_preset,
     "time_frequency": time_frequency_preset,
     # foundation model presets (resample-only, cache-compatible with EEGBenchmarks)
+    "axon": axon_pipeline,
     "biot": biot_pipeline,
     "cbramod": cbramod_pipeline,
     "labram": labram_pipeline,

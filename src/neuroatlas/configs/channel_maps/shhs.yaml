@@ -4,6 +4,7 @@ channels_available:
 channels_used:
 - C4-A1
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     C4-A1: C4
   cbramod:

@@ -18,6 +18,15 @@ channels_used:
 - O2_M1
 - Pz_M2
 per_model:
+  axon:
+    C3_M2: C3-M2
+    C4_M1: C4-M1
+    Cz_M2: Cz-M2
+    F3_M2: F3-M2
+    F4_M1: F4-M1
+    O1_M2: O1-M2
+    O2_M1: O2-M1
+    Pz_M2: Pz-M2
   eegpt:
     C3_M2: C3
     C4_M1: C4
@@ -163,6 +172,7 @@ per_model:
     O2_M1: O2_M1
     Pz_M2: Pz_M2
 notes:
+  axon: "Normalize bipolar separators."
   eegpt: Linked-mastoid bipolars → referential 10-20 anchors. Paper pretrained unipolar; the bipolar→unipolar mapping is an approximation.
   labram: Linked-mastoid bipolars → standard_1020 referential anchors.
   neurolm: Linked-mastoid bipolars → referential 10-20 anchors.

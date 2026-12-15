@@ -34,6 +34,7 @@ model_montage:
   biot: bipolar
 
 per_model:
+  axon: {mode: label_pass_through}
   biot:
     # BIOT's slots use the modern names (T7/T8/P7/P8 for T3/T4/T5/T6); the
     # wrapper aliases single electrodes but not pairs, so without these six

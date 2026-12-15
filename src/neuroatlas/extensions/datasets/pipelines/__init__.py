@@ -30,6 +30,11 @@ def biot_pipeline() -> PreprocessingPipeline:
     return _make_pipeline(200.0)
 
 
+def axon_pipeline() -> PreprocessingPipeline:
+    """AXON: 200 Hz; per-window channel z-score is applied by the encoder."""
+    return _make_pipeline(200.0)
+
+
 def cbramod_pipeline() -> PreprocessingPipeline:
     """CBraMod: 200 Hz."""
     return _make_pipeline(200.0)
@@ -91,6 +96,7 @@ def resample100_pipeline() -> PreprocessingPipeline:
 
 
 PIPELINE_REGISTRY: Dict[str, Callable[[], PreprocessingPipeline]] = {
+    "axon": axon_pipeline,
     "biot": biot_pipeline,
     "cbramod": cbramod_pipeline,
     "labram": labram_pipeline,
