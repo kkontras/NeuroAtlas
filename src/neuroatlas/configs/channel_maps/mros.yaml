@@ -56,7 +56,6 @@ per_model:
     C3-A2: C3-A2
     C4-A1: C4-A1
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: Bipolar central onto referential C3/C4 anchor; paper pretrained unipolar, bipolar → nearest-electrode is an approximation.
   cbramod: Index-based and permutation-invariant across channels; bipolar labels passed through unchanged.
   labram: Bipolar central onto standard_1020 referential names; shared vocabulary with NeuroLM.

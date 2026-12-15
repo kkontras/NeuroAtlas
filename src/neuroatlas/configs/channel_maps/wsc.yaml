@@ -172,7 +172,7 @@ per_model:
     O2_M1: O2_M1
     Pz_M2: Pz_M2
 notes:
-  axon: "Replace the reference separator with a hyphen; retain both electrodes and use their midpoint for each bipolar channel."
+  axon: "Normalize bipolar separators."
   eegpt: Linked-mastoid bipolars → referential 10-20 anchors. Paper pretrained unipolar; the bipolar→unipolar mapping is an approximation.
   labram: Linked-mastoid bipolars → standard_1020 referential anchors.
   neurolm: Linked-mastoid bipolars → referential 10-20 anchors.

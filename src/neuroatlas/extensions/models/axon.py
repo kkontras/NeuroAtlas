@@ -36,12 +36,9 @@ MODEL_SPECS = [
                 wrapper_name="axon",
                 status="ready",
                 notes=(
-                    "AXON: 22 layers, width 512, 8 heads; approximately 118.6M encoder "
-                    "parameters. Per-window channel z-score, 200-sample patches with "
-                    "180-sample stride, mean pooling over channels and patches. "
+                    "Per-channel z-score; mean pooling over channels and patches. "
                     f"Weights pinned to {AXON_REPO}@{AXON_REVISION}. "
-                    "Additional contribution; not evaluated in the NeuroAtlas paper. "
-                    "Pretraining includes TUEG; consider possible overlap on TUH tasks."
+                    "TUEG pretraining may overlap with TUH evaluation tasks."
                 ),
             ),
         ],

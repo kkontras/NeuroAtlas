@@ -74,7 +74,6 @@ per_model:
   steegformer: {mode: label_pass_through}
 
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   biot: "Monopolar inputs; the wrapper derives BIOT's 16 bipolar slots by subtraction."
   reve: "NMT is monopolar 10-20 — identity mapping. Same schema as TUAB."
   cbramod: "Label pass-through (index-based ACPE). 19 monopolar electrodes feed the encoder unchanged."

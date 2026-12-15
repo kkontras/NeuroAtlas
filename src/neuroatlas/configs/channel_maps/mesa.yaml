@@ -78,7 +78,6 @@ per_model:
     Cz: Cz
 
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: "MESA generic EEG labels mapped to NSRR-documented 10-20 positions."
   labram: "MESA generic labels mapped to standard_1020 positions."
   neurolm: "MESA generic labels mapped to 10-20 positions."

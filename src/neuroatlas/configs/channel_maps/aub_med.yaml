@@ -82,7 +82,6 @@ per_model:
   steegformer: skip
 
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegnetv4: "Not run on the 20-pair bipolar montage: EEGNetv4 reads C3, Cz and C4, and none of them is a channel here."
   steegformer: "Not run on the 20-pair bipolar montage: S-TEEGformer resolves monopolar 10-20 names only, and none of the 20 pairs matches its vocabulary (0 of 20 matched)."
   deepsoz_hem: "Not run on the 20-pair bipolar montage: DeepSOZ-HEM has no input for the four central pairs (T3-C3, C3-CZ, CZ-C4, C4-T4); it runs on 19-electrode unipolar montages."

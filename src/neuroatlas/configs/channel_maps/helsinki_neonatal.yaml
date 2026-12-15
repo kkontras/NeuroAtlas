@@ -89,7 +89,6 @@ per_model:
   steegformer: {mode: label_pass_through}
 
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   reve: "Helsinki neonatal, 19 unipolar electrodes at their 10-20 positions. Neonatal head sizes differ from the adult 10-20 reference the position bank uses; acknowledged approximation."
   biot: "19 unipolar electrodes; the wrapper derives the 16 bipolar slots."
   cbramod: "Label pass-through (index-based ACPE). Neonatal montage; CBraMod was pretrained on adult TUEG -- domain shift acknowledged."

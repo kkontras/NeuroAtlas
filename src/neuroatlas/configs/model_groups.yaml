@@ -43,9 +43,7 @@ groups:
                core_sleep, brain_age_cnn, eegnetv4]
 
   other:
-    description: >
-      Additional models contributed after the paper's evaluation. Select AXON
-      with -m axon; the paper's all_fm group remains unchanged.
+    description: Models outside the paper's evaluation.
     families: [axon]
 
 # Every family below is registered and every registered family is above:

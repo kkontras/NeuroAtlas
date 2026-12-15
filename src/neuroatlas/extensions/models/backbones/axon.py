@@ -76,7 +76,6 @@ def _clean_label(label):
 
 def _lookup_position(label, bank):
     name = _clean_label(label)
-    # Match the published adapter: exact name first, then legacy alias.
     for key in (name, _ALIASES.get(name)):
         if key is not None and key in bank:
             return bank[key]
@@ -187,8 +186,6 @@ class AXONBackbone(BenchmarkBackbone):
             spec.source_reference,
             identifier=spec.identifier,
         )
-        # The published config contains NaNs in unused montage metadata.
-        # Select architecture fields explicitly; never import config-supplied code.
         config = json.loads((folder / "config.json").read_text())
         if float(config.get("sfreq", 200.0)) != 200.0:
             raise ValueError("AXON: this wrapper requires a 200 Hz checkpoint.")
@@ -278,7 +275,6 @@ class AXONBackbone(BenchmarkBackbone):
         x = unit_to_uv(x, str(unit))
         assert_finite(x, "axon:unit_conversion")
 
-        # Remove channels padded with zeros across the entire batch.
         nonzero = x.ne(0).any(dim=0).any(dim=-1)
         indices = nonzero.nonzero(as_tuple=True)[0].tolist()
         if not indices:
@@ -307,7 +303,6 @@ class AXONBackbone(BenchmarkBackbone):
             raise ValueError("AXON needs at least one second of EEG at 200 Hz.")
         assert_finite(x, "axon:resampled")
 
-        # Match the released Braindecode AXON normalization.
         mean = x.mean(dim=-1, keepdim=True)
         std = x.std(dim=-1, keepdim=True, unbiased=True).clamp_min(1e-12)
         x = (x - mean) / std

@@ -130,7 +130,6 @@ per_model:
     O1: O1
     O2: O2
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   steegformer: Standard 10-20 monopolar; identity mapping.
   neurogpt: Standard 10-20 display names; identity mappings (match-ratio 6/22).
   biot: 6 monopolar channels → uppercase 10-20 names (identity mappings). Wrapper computes 2 derivations (F3-C3, F4-C4), 8 single-electrode approximations, 6 zero-padded.

@@ -128,7 +128,6 @@ per_model:
     O1-M2: O1-M2
     O2-M1: O2-M1
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: Linked-mastoid bipolars → referential 10-20 anchors. Paper pretrained unipolar at 58 channels; the bipolar→unipolar mapping is an approximation.
   labram: Linked-mastoid bipolars → standard_1020 referential anchors; shared vocabulary with NeuroLM.
   neurolm: Linked-mastoid bipolars → referential 10-20 anchors.

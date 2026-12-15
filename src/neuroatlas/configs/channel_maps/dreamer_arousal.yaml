@@ -217,7 +217,6 @@ per_model:
   neurorvq: {mode: label_pass_through}
   steegformer: {mode: label_pass_through}
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: BCI EEG → referential 10-20 anchors; uppercased.
   cbramod: CBraMod is index-based; channel labels passed through unchanged.
   labram: BCI EEG → standard_1020 referential anchors; uppercased.

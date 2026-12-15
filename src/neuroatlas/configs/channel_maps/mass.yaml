@@ -364,7 +364,6 @@ per_model:
     O1: O1
     O2: O2
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: Standard 10-20 expanded to 16 channels. Paper pretrained unipolar; identity mappings (case-folded to uppercase).
   labram: Standard 10-20 expanded to 16 channels → standard_1020 referential anchors.
   neurolm: Uppercase per NeuroLM standard_1020 vocabulary.

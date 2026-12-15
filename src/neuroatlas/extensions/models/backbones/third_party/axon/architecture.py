@@ -12,14 +12,7 @@ from torch import nn
 
 
 class AXONEncoder(nn.Module):
-    """Encode normalized EEG and head-frame positions into a token grid.
-
-    Parameters match the architecture fields of the released checkpoint.
-    ``forward`` takes EEG of shape ``(B, C, T)`` and positions of shape
-    ``(C, 3)`` in centimetres, returning ``(B, C, P, embed_dim)``. The
-    benchmark adapter handles channel placement, resampling and z-scoring.
-    State-dict keys match the checkpoint after removing ``encoder.``.
-    """
+    """Encode normalized (B, C, T) EEG and (C, 3) positions in cm to (B, C, P, D)."""
 
     def __init__(
         self,
@@ -105,10 +98,7 @@ def _sinusoidal_positions(n_positions, dim, device, dtype):
 
 
 class _TokenGate(nn.Module):
-    """Per-token softmax gate over the paths, read through a stop-gradient.
-
-    One path per entry of ``init_bias``, the initial bias of the gate logits.
-    """
+    """Per-token softmax gate with detached inputs."""
 
     def __init__(
         self,
@@ -134,7 +124,6 @@ class _TokenGate(nn.Module):
             self.mlp[-1].bias.copy_(torch.tensor(self._init_bias))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # The gate reads the token but sends no gradient back into the encoder.
         return torch.softmax(self.mlp(x.detach()), dim=-1)
 
 
@@ -154,10 +143,7 @@ class _GatedFeedForward(nn.Module):
 
 
 class _AxisAttention(nn.Module):
-    """Temporal and spatial attention paths mixed by a per-token gate.
-
-    Input and output have shape (B, C, P, D).
-    """
+    """Gated temporal and spatial attention on (B, C, P, D) tokens."""
 
     def __init__(
         self,
@@ -176,11 +162,9 @@ class _AxisAttention(nn.Module):
         self.temporal_out = nn.Linear(embed_dim, embed_dim)
         self.spatial_qkv = nn.Linear(embed_dim, 3 * embed_dim)
         self.spatial_out = nn.Linear(embed_dim, embed_dim)
-        # Axis gate: [temporal, spatial]; initialised to lean slightly temporal.
         self.axis_gate = _TokenGate(
             embed_dim, gate_reduction, activation, init_bias=(0.5, 0.0)
         )
-        # Scale gate: [restricted window, full window]; initialised to favour full.
         self.scale_gate = _TokenGate(
             embed_dim, gate_reduction, activation, init_bias=(0.0, 1.0)
         )
@@ -190,7 +174,6 @@ class _AxisAttention(nn.Module):
     ) -> torch.Tensor:
         """Multi-head attention within each sequence; ``projected`` is (N, L, 3D)."""
         n_seq, length, _ = projected.shape
-        # (N, L, 3, H, Dh) -> 3 x (N, H, L, Dh)
         query, key, value = (
             projected.reshape(n_seq, length, 3, self.num_heads, self.head_dim)
             .permute(2, 0, 3, 1, 4)
@@ -205,11 +188,7 @@ class _AxisAttention(nn.Module):
     def _attend_two_scales(
         self, projected: torch.Tensor, band: torch.Tensor, weights: torch.Tensor
     ) -> torch.Tensor:
-        """Banded and full attention from one score matrix, mixed per query.
-
-        ``weights`` (N, L, 2) are the scale-gate weights. Both softmaxes share
-        the scores and one product with the values serves the mixture.
-        """
+        """Mix banded and full attention using shared scores and per-query weights."""
         n_seq, length, _ = projected.shape
         query, key, value = (
             projected.reshape(n_seq, length, 3, self.num_heads, self.head_dim)
@@ -226,17 +205,12 @@ class _AxisAttention(nn.Module):
 
     def forward(self, x: torch.Tensor, band: Optional[torch.Tensor]) -> torch.Tensor:
         batch, n_chans, n_patches, dim = x.shape
-        axis_weights = self.axis_gate(x)  # (B, C, P, 2)
-        scale_weights = self.scale_gate(x)  # (B, C, P, 2)
+        axis_weights = self.axis_gate(x)
+        scale_weights = self.scale_gate(x)
 
-        # Temporal path: one sequence of P tokens per electrode. Without a band
-        # the restricted branch is the full one; attend once unless the two
-        # branches draw their own attention dropout.
         per_channel = self.temporal_qkv(x.reshape(batch * n_chans, n_patches, dim))
         dropout = self.training and self.att_drop_prob > 0
         if band is not None and not dropout:
-            # The scale-gate weights sum to one, so the two branches share the
-            # scores, the product with the values and temporal_out.
             attended = self._attend_two_scales(per_channel, band, scale_weights)
             temporal = self.temporal_out(attended).reshape(
                 batch, n_chans, n_patches, dim
@@ -254,7 +228,6 @@ class _AxisAttention(nn.Module):
                 scale_weights[..., 0:1] * restricted + scale_weights[..., 1:2] * full
             )
 
-        # Spatial path: one sequence of C tokens per time step.
         per_step = self.spatial_qkv(
             x.transpose(1, 2).reshape(batch * n_patches, n_chans, dim)
         )

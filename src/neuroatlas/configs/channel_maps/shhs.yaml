@@ -38,7 +38,6 @@ per_model:
   sleepyco:
     C4-A1: C4-A1
 notes:
-  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: C4-A1 onto EEGPT's referential C4, one of the 58 channels EEGPT was pretrained on.
   cbramod: CBraMod is index-based + permutation-invariant; pass the bipolar label through unchanged.
   labram: C4-A1 → C4 referential anchor; shared vocabulary with NeuroLM.

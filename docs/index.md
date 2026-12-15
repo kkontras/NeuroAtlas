@@ -9,7 +9,7 @@ hide:
 NeuroAtlas is a Python package and command-line tool, `neuroatlas`, for benchmarking EEG
 foundation models. It downloads the datasets and model weights, extracts embeddings with a frozen
 model, fits a probe on every fold and reports the results. It covers 12 benchmarks in sleep,
-epilepsy, brain age and brain-computer interfaces, with 42 datasets and 44 model checkpoints from the paper, plus AXON as an additional contribution.
+epilepsy, brain age and brain-computer interfaces, with 42 datasets and 44 model checkpoints.
 
 ## Installation
 
