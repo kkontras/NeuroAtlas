@@ -14,6 +14,7 @@ channels_used:
 - F3-A2
 - F4-A1
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     C3-A2: C3
     C4-A1: C4
@@ -106,6 +107,7 @@ per_model:
     F3-A2: F3-A2
     F4-A1: F4-A1
 notes:
+  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: Linked-ear bipolars → referential 10-20 anchors. Paper pretrained unipolar at 58 channels; the bipolar→unipolar mapping is an approximation (signal values remain bipolar differences).
   cbramod: CBraMod is index-based and permutation-invariant; pass the bipolar labels through unchanged.
   labram: Linked-ear bipolars → standard_1020 referential anchors; shared vocabulary with NeuroLM.

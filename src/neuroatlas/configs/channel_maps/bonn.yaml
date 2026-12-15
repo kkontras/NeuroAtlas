@@ -26,6 +26,7 @@ channels_available: [FZ]
 channels_used: [FZ]
 
 per_model:
+  axon: skip
   biot: skip
   eegnetv4: skip
   brain_age_cnn: {mode: label_pass_through}
@@ -48,6 +49,7 @@ per_model:
   steegformer: {mode: label_pass_through}
 
 notes:
+  axon: "Not run: Bonn does not identify its electrode; its nominal FZ label is not an anatomical position for AXON."
   biot: "Not run on Bonn's single channel: BIOT reads 16 bipolar pairs, and Bonn's one channel (labelled FZ) is in none of them."
   eegnetv4: "Not run on Bonn's single channel: EEGNetv4 reads C3, Cz and C4, and Bonn's one channel (labelled FZ) is none of them."
   chronos: "Univariate model: the one channel is embedded as it is."

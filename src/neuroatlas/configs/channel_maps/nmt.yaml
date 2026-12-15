@@ -11,6 +11,7 @@ channels_used:
   [FP1, FP2, F7, F3, FZ, F4, F8, T3, C3, CZ, C4, T4, T5, P3, PZ, P4, T6, O1, O2]
 
 per_model:
+  axon: {mode: label_pass_through}
   reve:
     FP1: Fp1
     FP2: Fp2
@@ -73,6 +74,7 @@ per_model:
   steegformer: {mode: label_pass_through}
 
 notes:
+  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   biot: "Monopolar inputs; the wrapper derives BIOT's 16 bipolar slots by subtraction."
   reve: "NMT is monopolar 10-20 — identity mapping. Same schema as TUAB."
   cbramod: "Label pass-through (index-based ACPE). 19 monopolar electrodes feed the encoder unchanged."

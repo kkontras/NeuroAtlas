@@ -105,6 +105,7 @@ def _accepts_any(_target: str) -> bool:
 # - the literal string "any" meaning no restriction (index-based /
 #   permutation-invariant models)
 MODEL_VOCABULARIES: Dict[str, object] = {
+    "axon": _STANDARD_1020_UPPER | _REVE_POSITIONS,
     "eegpt": _STANDARD_1020_UPPER,
     "labram": _STANDARD_1020_UPPER,
     "neurolm": _STANDARD_1020_UPPER,
@@ -139,7 +140,7 @@ _REVE_BANK_ALIASES: FrozenSet[str] = frozenset({
 # Families whose wrapper takes a bipolar pair "A-B" as a channel of its own:
 # REVE places it at the midpoint of A and B (reve.py:_resolve_positions). A
 # pair is valid when both of its electrodes are.
-_BIPOLAR_MIDPOINT_FAMILIES = frozenset({"reve"})
+_BIPOLAR_MIDPOINT_FAMILIES = frozenset({"reve", "axon"})
 
 
 def accepts_label(model_family: str, target: str) -> bool:

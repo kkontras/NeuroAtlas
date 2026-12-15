@@ -22,6 +22,7 @@ channels_used:
   [FP1, FP2, F7, F3, FZ, F4, F8, T3, C3, CZ, C4, T4, T5, P3, PZ, P4, T6, O1, O2]
 
 per_model:
+  axon: {mode: label_pass_through}
   reve:
     # REVE's published position bank carries the upper-case and old 10-20
     # temporal spellings (FP1, FZ, T3-T6) the recordings use.
@@ -88,6 +89,7 @@ per_model:
   steegformer: {mode: label_pass_through}
 
 notes:
+  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   reve: "Helsinki neonatal, 19 unipolar electrodes at their 10-20 positions. Neonatal head sizes differ from the adult 10-20 reference the position bank uses; acknowledged approximation."
   biot: "19 unipolar electrodes; the wrapper derives the 16 bipolar slots."
   cbramod: "Label pass-through (index-based ACPE). Neonatal montage; CBraMod was pretrained on adult TUEG -- domain shift acknowledged."

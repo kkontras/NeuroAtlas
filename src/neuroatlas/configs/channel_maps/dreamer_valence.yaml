@@ -16,6 +16,7 @@ channels_available: &id001
 - AF4
 channels_used: *id001
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     AF3: AF3
     F7: F7
@@ -216,6 +217,7 @@ per_model:
   neurorvq: {mode: label_pass_through}
   steegformer: {mode: label_pass_through}
 notes:
+  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: BCI EEG → referential 10-20 anchors; uppercased.
   cbramod: CBraMod is index-based; channel labels passed through unchanged.
   labram: BCI EEG → standard_1020 referential anchors; uppercased.

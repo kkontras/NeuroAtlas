@@ -15,6 +15,7 @@ channels_used:
   - O1
 
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     C4: C4
     C3: C3
@@ -131,6 +132,7 @@ per_model:
     O1: O1
 
 notes:
+  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   biot: "6 monopolar channels -> 10-20 names. Wrapper computes bipolar derivations (F4-C4, F3-C3, etc.); remaining slots zero-padded."
   neurogpt: "The reader names each site's M1/M2- or A1/A2-referenced derivation (C4-M1, EEG_C4-A1, C4M1, ...) by its active electrode; that referential anchor is its slot in NeuroGPT's 22-channel layout (6 of 22 filled)."
   neurorvq: "Referenced derivations, named by their active electrode, onto that referential anchor in NeuroRVQ's vocabulary."

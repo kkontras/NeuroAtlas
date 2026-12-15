@@ -32,6 +32,7 @@ channels_used:
 - O1
 - O2
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     C3: C3
     C4: C4
@@ -289,6 +290,7 @@ per_model:
     O1: O1
     O2: O2
 notes:
+  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: Same bipolar→unipolar approximations. Paper pretrained unipolar at 58 channels; these are coarse approximations.
   labram: Same bipolar→unipolar approximations; shared vocabulary with NeuroLM.
   neurolm: Same bipolar→unipolar approximations.

@@ -11,6 +11,7 @@ channels_used:
   - C3
 
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     F4: F4
     C4: C4
@@ -95,6 +96,7 @@ per_model:
     C3: C3
 
 notes:
+  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: "Linked-mastoid bipolars → referential 10-20 anchors."
   labram: "Linked-mastoid bipolars → standard_1020 referential anchors."
   neurolm: "Linked-mastoid bipolars → referential 10-20 anchors."

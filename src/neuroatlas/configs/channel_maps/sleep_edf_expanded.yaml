@@ -6,6 +6,9 @@ channels_used:
 - EEG Fpz-Cz
 - EEG Pz-Oz
 per_model:
+  axon:
+    EEG Fpz-Cz: Fpz-Cz
+    EEG Pz-Oz: Pz-Oz
   eegpt:
     EEG Fpz-Cz: FPZ
     EEG Pz-Oz: PZ
@@ -55,6 +58,7 @@ per_model:
     EEG Fpz-Cz: EEG Fpz-Cz
     EEG Pz-Oz: EEG Pz-Oz
 notes:
+  axon: "Remove the EEG modality prefix; retain both electrodes. AXON positions each bipolar channel at the midpoint of its electrodes."
   eegpt: Bipolar midline onto referential FPZ/PZ; paper pretrained unipolar, bipolar → nearest-electrode is an approximation.
   cbramod: CBraMod is index-based and permutation-invariant across channels; pass the original bipolar label through unchanged.
   labram: Bipolar midline onto standard_1020 referential names; shared vocabulary with NeuroLM.

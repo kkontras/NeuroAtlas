@@ -56,7 +56,7 @@ package that provides the `neuroatlas` command. The command downloads datasets a
 extracts embeddings with a frozen backbone, trains the probes on the paper's folds and reports
 the results.
 
-The benchmark has 12 tasks across four domains, 42 datasets and 44 model checkpoints. The models
+The paper evaluates 12 tasks across four domains, 42 datasets and 44 model checkpoints. Its models
 fall into four groups: EEG foundation models, time-series foundation models, supervised
 baselines, and randomly initialized baselines.
 
@@ -163,9 +163,12 @@ downloads only the first five recordings.
 | Time-series foundation models | `all_ts` | Chronos-T5 (T/S/B/L), Moirai (S/B/L), MOMENT (S/B/L) |
 | Supervised baselines | `all_supervised` | CoRe-Sleep, SleepTransformer, SleePyCo, DeepSOZ-HEM, Seizure-Transformer, EEGNet (12 checkpoints) |
 | Random initialization | `all_random` | CBraMod, REVE |
+| Additional contributions | `other` or `axon` | AXON |
 
 Download weights with `neuroatlas models download <model>` and list all checkpoints with
-`neuroatlas list models`. Each benchmark only includes the models that the paper evaluates on it.
+`neuroatlas list models`. AXON is an additional contribution, selected with `-m axon`;
+the paper's `all_fm` group is unchanged. See the [AXON model notes](docs/guide/models.md#axon)
+for preprocessing, checkpoint provenance and validation commands.
 
 ## Repository structure
 
@@ -187,7 +190,8 @@ reproduction/               step-by-step notebook of the pipeline
 ## License
 
 The code is released under the MIT license (see [LICENSE](https://github.com/kkontras/NeuroAtlas/blob/main/LICENSE)). The vendored
-Seizure-Transformer code (MIT) and MOABB readers (BSD-3-Clause) keep their original licenses.
+Seizure-Transformer code (MIT), AXON encoder (Apache-2.0, with a BSD-3-Clause positional helper),
+and MOABB readers (BSD-3-Clause) keep their original licenses and notices.
 DeepSOZ-HEM is GPL-3.0 and is not included; `neuroatlas models download deepsoz_hem_pretrained`
 fetches it from the [original repository](https://github.com/amruth-sn/deepsoz-hem). Each dataset
 is subject to its own license and terms of use.

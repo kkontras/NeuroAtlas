@@ -1,0 +1,20 @@
+AXON: Adaptive Anisotropic Attention for Axis-Structured Signals
+
+Author: Mahir Jain (mahir@mannas.ai)
+Paper: https://arxiv.org/abs/2609.08788
+Weights: https://huggingface.co/MannasAI/pratibha-axon
+
+The AXON architecture is adapted from braindecode/models/axon.py:
+https://github.com/braindecode/braindecode/blob/5e9cf693205ec97476f9ec3bc8918178c54966b1/braindecode/models/axon.py
+It is licensed under Apache-2.0; the complete license is in LICENSE.
+
+Modifications for NeuroAtlas: removed the classification head and Braindecode
+model mixin; moved electrode positions to a forward argument; moved input
+normalization to the benchmark adapter; used PyTorch scaled dot-product
+attention directly. Encoder parameter names and computation are preserved.
+
+The sinusoidal position helper is adapted from Braindecode's
+braindecode/functional/functions.py (same revision), BSD-3-Clause.
+Authors: Robin Schirrmeister, Bruno Aristimunha, Sarthak Tayal.
+Copyright (c) 2017-currently Braindecode Developers.
+Its complete license is in LICENSE-BSD.

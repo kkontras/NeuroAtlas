@@ -18,6 +18,7 @@ channels_used:
 - Fz
 - Pz
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     C4: C4
     C3: C3
@@ -136,6 +137,7 @@ per_model:
     Fz: Fz
     Pz: Pz
 notes:
+  axon: "Labels pass through to AXON; named electrodes use head-frame positions, and bipolar pairs use their electrode midpoint."
   eegpt: "Average-reference EEG → referential 10-20 anchors; FZ/PZ uppercased."
   cbramod: "CBraMod is index-based; channel labels passed through unchanged."
   labram: "Average-reference EEG → standard_1020 referential anchors; FZ/PZ uppercased."

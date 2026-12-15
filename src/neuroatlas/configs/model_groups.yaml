@@ -42,8 +42,14 @@ groups:
     families: [seizure_transformer, deepsoz_hem, sleep_transformer, sleepyco,
                core_sleep, brain_age_cnn, eegnetv4]
 
+  other:
+    description: >
+      Additional models contributed after the paper's evaluation. Select AXON
+      with -m axon; the paper's all_fm group remains unchanged.
+    families: [axon]
+
 # Every family below is registered and every registered family is above:
-# 10 EEG-FM + 3 TS-FM + 7 Supervised-Pre = the 20 in the checkpoint registry.
+# 10 EEG-FM + 3 TS-FM + 7 Supervised-Pre from the paper, plus AXON in other.
 # An `other:` block used to sit here listing brainbert, sjepa, timesfm,
 # timemoe, lagllama, sleepgpt and physioex as "runnable by name". None of
 # them had a wrapper any more, so `--models brainbert` did not work and the
