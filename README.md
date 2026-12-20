@@ -164,7 +164,8 @@ downloads only the first five recordings.
 | EEG foundation models | `all_fm` | BIOT, CBraMod, EEGPT, LaBraM, Neuro-GPT, NeuroLM, NeuroRVQ, REVE, SleepFM, ST-EEGFormer (S/B/L), UBM (xtiny/tiny/small/base) |
 | Time-series foundation models | `all_ts` | Chronos-T5 (T/S/B/L), Moirai (S/B/L), MOMENT (S/B/L) |
 | Supervised baselines | `all_supervised` | CoRe-Sleep, SleepTransformer, SleePyCo, DeepSOZ-HEM, Seizure-Transformer, EEGNet (12 checkpoints) |
-| Random initialization | `all_random` | CBraMod, REVE, UBM base |
+| Other models (not in the paper) | `other` | MIND-EEG (T/S/B/L), AXON |
+| Random initialization | `all_random` | CBraMod, MIND-EEG base, REVE, UBM base |
 
 Download weights with `neuroatlas models download <model>` and list all checkpoints with
 `neuroatlas list models`. Each benchmark leaves out the models that do not apply to it.

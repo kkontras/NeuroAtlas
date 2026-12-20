@@ -37,6 +37,7 @@ per_model:
     C4: C4
     O2: O2
     C3: C3
+  mind: {mode: label_pass_through}
   biot:
     F4: F4
     C4: C4

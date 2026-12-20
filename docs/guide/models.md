@@ -7,15 +7,16 @@ weights.
 
 ## 3.1 Groups
 
-The checkpoints fall into four groups. Each group has an alias that selects all of its
-checkpoints:
+The checkpoints fall into five groups. Each of the paper's groups has an alias that selects all
+of its checkpoints:
 
 | Alias | Group | Checkpoints | Models |
 |---|---|---|---|
 | `all_fm` | `eeg_fm` | 16 EEG foundation models | BIOT, CBraMod, EEGPT, LaBraM, Neuro-GPT, NeuroLM, NeuroRVQ, REVE, SleepFM, ST-EEGFormer (S/B/L), UBM (xtiny/tiny/small/base) |
 | `all_ts` | `ts_fm` | 10 general time-series foundation models | Chronos-T5 (T/S/B/L), Moirai (S/B/L), MOMENT (S/B/L) |
 | `all_supervised` | `supervised` | 20 models trained with labels on other EEG data | CoRe-Sleep, SleepTransformer, SleePyCo, DeepSOZ-HEM, Seizure-Transformer, EEGNet (12 checkpoints) |
-| `all_random` | `baseline` | 3 untrained baselines | CBraMod, REVE, UBM base |
+| | `other` | 5 models outside the paper's evaluation | MIND-EEG (T/S/B/L), AXON |
+| `all_random` | `baseline` | 4 untrained baselines | CBraMod, MIND-EEG base, REVE, UBM base |
 | `all` | | every checkpoint (49) | |
 
 `neuroatlas list models` lists every checkpoint, and `neuroatlas list models all_fm` one group.
@@ -115,6 +116,13 @@ downloading 3 checkpoints
 ## 3.5 Notes on some checkpoints
 
 Downloading REVE accepts the REVE Responsible Use License.
+
+MIND-EEG's code is MIT and ships with the package; its weights are CC BY-NC 4.0 (non-commercial
+use only) and are not included. `models download mind_<size>_pretrained` fetches one file from
+[OrangeJuicy/mind-eeg](https://huggingface.co/OrangeJuicy/mind-eeg) at a pinned revision and
+checks its SHA-256. MIND-EEG was pretrained on 353 datasets that include Sleep-EDF, MASS,
+CHB-MIT and the TUH corpus (TUAB and TUSZ among them), so its scores on those cohorts are not
+on unseen data.
 
 EEGPT's upstream share on Figshare works only in a browser, so the weights come from a
 bit-identical copy on Hugging Face.

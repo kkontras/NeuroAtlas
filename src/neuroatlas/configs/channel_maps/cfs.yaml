@@ -22,6 +22,7 @@ per_model:
   reve:
     C3-M2: C3
     C4-M1: C4
+  mind: {mode: label_pass_through}
   biot:
     C3-M2: C3-P3
     C4-M1: C4-P4

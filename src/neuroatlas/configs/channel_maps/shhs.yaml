@@ -15,6 +15,7 @@ per_model:
     C4-A1: C4
   reve:
     C4-A1: C4
+  mind: {mode: label_pass_through}
   steegformer:
     C4-A1: C4
   neurorvq:

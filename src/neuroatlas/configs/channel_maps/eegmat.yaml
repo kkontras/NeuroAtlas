@@ -142,6 +142,7 @@ per_model:
     Fz: Fz
     Cz: Cz
     Pz: Pz
+  mind: {mode: label_pass_through}
   sleepfm:
     Fp1: Fp1
     Fp2: Fp2

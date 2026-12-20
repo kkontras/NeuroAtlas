@@ -107,6 +107,7 @@ per_model:
     F4: F4
     F8: F8
     AF4: AF4
+  mind: {mode: label_pass_through}
   sleepfm:
     AF3: AF3
     F7: F7

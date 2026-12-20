@@ -113,6 +113,7 @@ per_model:
     FP2-O2: Fp2
     O1: O1
     O2: O2
+  mind: {mode: label_pass_through}
   steegformer:
     C3: C3
     C4: C4

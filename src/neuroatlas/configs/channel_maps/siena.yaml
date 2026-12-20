@@ -63,6 +63,7 @@ per_model:
     mode: label_pass_through
     non_eeg_drop_prefixes: [EOG, EMG, ECG, EKG, RESP, TEMP, EVENT]
   reve: {mode: label_pass_through}
+  mind: {mode: label_pass_through}
   brain_age_cnn: {mode: label_pass_through}
   chronos: {mode: label_pass_through}
   core_sleep: {mode: label_pass_through}

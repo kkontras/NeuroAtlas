@@ -112,6 +112,10 @@ MODEL_VOCABULARIES: Dict[str, object] = {
     "reve": _REVE_POSITIONS,
     # places names on MNE's 10-05 montage itself and leaves out what it cannot
     "ubm": "any",
+    # MIND-EEG resolves a name -- an electrode or an "A-B" pair -- against its
+    # own coordinate registry (10-05 first, then 25 other montages,
+    # case-insensitively); the label is valid when that registry places it.
+    "mind": "mind_registry",
     "cbramod": "any",
     "biot": _BIOT_VOCABULARY,
     # Unmigrated / non-EEG models: accept anything (loader is permissive).
@@ -154,6 +158,10 @@ def accepts_label(model_family: str, target: str) -> bool:
         return True
     if vocab == "any":
         return True
+    if vocab == "mind_registry":
+        from neuroatlas.extensions.models.backbones.mind import resolves
+
+        return resolves(target)
     assert isinstance(vocab, frozenset)
     if model_family == "reve":
         vocab = vocab | _REVE_BANK_ALIASES

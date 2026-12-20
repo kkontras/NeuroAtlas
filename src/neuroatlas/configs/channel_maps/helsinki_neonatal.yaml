@@ -45,6 +45,7 @@ per_model:
     T6: T6
     O1: O1
     O2: O2
+  mind: {mode: label_pass_through}
   biot:
     # Monopolar inputs: the wrapper derives BIOT's 16 double-banana slots by
     # subtraction (T3/T4/T5/T6 aliased to T7/T8/P7/P8), filling all 16.

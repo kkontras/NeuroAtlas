@@ -43,6 +43,7 @@ per_model:
     F4-C4: F4-C4
     C4-P4: C4-P4
     P4-O2: P4-O2
+  mind: {mode: label_pass_through}
   cbramod:
     mode: label_pass_through
     # CBraMod's ACPE Conv2d is index-based; labels are not consulted by the

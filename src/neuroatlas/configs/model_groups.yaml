@@ -45,10 +45,10 @@ groups:
 
   other:
     description: Models outside the paper's evaluation.
-    families: [axon]
+    families: [mind, axon]
 
 # Every family below is registered and every registered family is above:
-# 11 EEG-FM (the paper's 10 plus UBM) + 3 TS-FM + 7 Supervised-Pre, plus AXON in other.
+# 11 EEG-FM (the paper's 10 plus UBM) + 3 TS-FM + 7 Supervised-Pre, plus MIND-EEG and AXON in other.
 # An `other:` block used to sit here listing brainbert, sjepa, timesfm,
 # timemoe, lagllama, sleepgpt and physioex as "runnable by name". None of
 # them had a wrapper any more, so `--models brainbert` did not work and the
