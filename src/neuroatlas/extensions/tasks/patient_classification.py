@@ -7,7 +7,16 @@ import numpy as np
 
 from neuroatlas.benchmarking_helpers import BenchmarkResult, TaskSpec
 from neuroatlas.benchmarking_helpers.probes.probe import train_probe
-from neuroatlas.extensions.tasks.linear_probe import _extract_or_load_embeddings
+from neuroatlas.benchmarking_helpers.runtime.cache import (
+    cache_exists,
+    load_embedding_payload,
+    merge_embedding_chunks,
+)
+from neuroatlas.extensions.tasks.linear_probe import (
+    _embedding_cache_dir,
+    _extract_only_result,
+    _extract_or_load_embeddings,
+)
 
 
 def _aggregate_subjects(payload, aggregation: str):
@@ -37,6 +46,59 @@ def _aggregate_subjects(payload, aggregation: str):
     return np.stack(rows, axis=0), np.asarray(y, dtype=np.int64), subjects
 
 
+def _split_payloads(dataset_name: str, checkpoint_spec, datamodule, backbone, cache_root,
+                    *, extract_only: bool = False):
+    """This fold's train, val and test embeddings, each ``(payload, cache paths)``;
+    with *extract_only*, the result of the extraction instead.
+
+    A dataset with a global embedding cache (DOD, ISRUC, PhysioNet 2026) is
+    read from it, cut into this fold's splits and relabelled for the task by
+    the reader: the cache ``neuroatlas embed`` writes, so a run's embed step
+    serves the diagnosis probe. Embeddings cached per split earlier are still
+    read when the global cache is absent.
+    """
+    splits = ("train", "val", "test")
+    use_global = (datamodule.supports_global_embedding_cache()
+                  and getattr(datamodule, "limit_windows_per_split", None) is None)
+    if use_global:
+        global_dir = _embedding_cache_dir(cache_root, dataset_name, checkpoint_spec, "all",
+                                          datamodule, purpose="global_embeddings")
+        per_split = [_embedding_cache_dir(cache_root, dataset_name, checkpoint_spec, name, datamodule)
+                     for name in splits]
+        if not cache_exists(global_dir) and not merge_embedding_chunks(global_dir) \
+                and all(cache_exists(d) for d in per_split):
+            use_global = False
+    if not use_global:
+        loaders = (datamodule.train_dataloader, datamodule.val_dataloader, datamodule.test_dataloader)
+        out = [_extract_or_load_embeddings(cache_root, dataset_name, name, checkpoint_spec,
+                                           backbone, loader(), datamodule)
+               for name, loader in zip(splits, loaders)]
+        if extract_only:
+            paths = {f"{name}_{k}": v for name, (_, p) in zip(splits, out) for k, v in p.items()}
+            return _extract_only_result(dataset_name, checkpoint_spec, datamodule, backbone,
+                                        "extracted", paths)
+        return out
+
+    if cache_exists(global_dir):
+        if extract_only:
+            return _extract_only_result(dataset_name, checkpoint_spec, datamodule, backbone,
+                                        "already_cached", {"global_cache_dir": str(global_dir)})
+        full_payload = load_embedding_payload(global_dir, mmap_mode="r")
+        full_paths = {"cache_dir": str(global_dir), "cache_hit": True}
+    else:
+        full_payload, full_paths = _extract_or_load_embeddings(
+            cache_root, dataset_name, "all", checkpoint_spec, backbone,
+            datamodule.full_embedding_dataloader(), datamodule,
+            cache_purpose="global_embeddings",
+        )
+        if extract_only:
+            return _extract_only_result(dataset_name, checkpoint_spec, datamodule, backbone,
+                                        "extracted", {"global_cache_dir": str(global_dir)})
+    paths = {f"global_{k}": v for k, v in full_paths.items()}
+    split = datamodule.split_global_embedding_payload(full_payload)
+    return [(split[name], paths) for name in splits]
+
+
 def evaluate_patient_classification(
     *,
     dataset_name: str,
@@ -48,18 +110,15 @@ def evaluate_patient_classification(
     seeds,
     cache_root,
     probe_dir: Optional[Path] = None,
+    extract_only: bool = False,
     **_,
 ) -> BenchmarkResult:
     aggregation = str(task_config.get("aggregation", "mean"))
-    train_payload, train_paths = _extract_or_load_embeddings(
-        cache_root, dataset_name, "train", checkpoint_spec, backbone, datamodule.train_dataloader(), datamodule
-    )
-    val_payload, val_paths = _extract_or_load_embeddings(
-        cache_root, dataset_name, "val", checkpoint_spec, backbone, datamodule.val_dataloader(), datamodule
-    )
-    test_payload, test_paths = _extract_or_load_embeddings(
-        cache_root, dataset_name, "test", checkpoint_spec, backbone, datamodule.test_dataloader(), datamodule
-    )
+    payloads = _split_payloads(dataset_name, checkpoint_spec, datamodule, backbone, cache_root,
+                               extract_only=extract_only)
+    if isinstance(payloads, BenchmarkResult):
+        return payloads
+    (train_payload, train_paths), (val_payload, val_paths), (test_payload, test_paths) = payloads
 
     train_x, train_y, train_subjects = _aggregate_subjects(train_payload, aggregation)
     val_x, val_y, val_subjects = _aggregate_subjects(val_payload, aggregation)
@@ -80,11 +139,14 @@ def evaluate_patient_classification(
         hidden_dims=probe_config.get("hidden_dims"),
         selection_metric=selection_metric,
     )
-    cache_paths = {
-        **{f"train_{key}": value for key, value in train_paths.items()},
-        **{f"val_{key}": value for key, value in val_paths.items()},
-        **{f"test_{key}": value for key, value in test_paths.items()},
-    }
+    if train_paths is val_paths is test_paths:  # the three splits of one global cache
+        cache_paths = dict(train_paths)
+    else:
+        cache_paths = {
+            **{f"train_{key}": value for key, value in train_paths.items()},
+            **{f"val_{key}": value for key, value in val_paths.items()},
+            **{f"test_{key}": value for key, value in test_paths.items()},
+        }
     # One row per test subject; the metrics recorded are score() of the
     # fold's saved predictions, which `neuroatlas rescore` recomputes.
     from neuroatlas import predictions as preds

@@ -31,6 +31,15 @@ def no_data(slug: str, where, key: str, *, what: str = "no data in",
     return "\n".join([head, *(f"{_msg.FIX}: {fix}" for fix in fixes)])
 
 
+def require_recordings(slug: str, records, data_root, *, key: str = "data_root",
+                       what: str = "no recordings in"):
+    """*records* unchanged when there are any; else the "no data" error for
+    *data_root*. A reader that scans its folder calls this, so a wrong folder
+    stops the run instead of producing an empty set of windows."""
+    if not records:
+        raise FileNotFoundError(no_data(slug, data_root, key, what=what))
+    return records
+
 def warn_no_demographics(log, slug: str, path, *, download: bool = True) -> None:
     """Once per command: *slug*'s demographics table is not at *path*, so its
     recordings carry no age or sex (sleep staging does not need them; brain

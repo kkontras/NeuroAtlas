@@ -20,6 +20,7 @@ from neuroatlas.extensions.datasets.dataio.ucddb import (
 )
 
 from .base import BenchmarkDataModule
+from .._missing import require_recordings
 
 
 # ---------------------------------------------------------------------------
@@ -173,6 +174,7 @@ class UCDDBBenchmarkDataModule(BenchmarkDataModule):
         self._collate = _make_collate(label_mode)
         self._compute_recording_stats = compute_recording_stats
 
+        self._data_root = data_root
         self._all_records = scan_ucddb_subjects(
             data_root, age_csv=age_csv, age_xls=age_xls,
         )
@@ -281,6 +283,8 @@ class UCDDBBenchmarkDataModule(BenchmarkDataModule):
         return True
 
     def full_embedding_dataloader(self) -> _LoaderAdapter:
+        # an empty folder would otherwise give an empty embedding cache
+        require_recordings("ucddb", self._all_records, self._data_root)
         if self.embed_chunk is not None:
             from neuroatlas.benchmarking_helpers.registry.contracts import chunk_records
             records = chunk_records(self._all_records, *self.embed_chunk)

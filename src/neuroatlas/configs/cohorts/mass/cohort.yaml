@@ -28,7 +28,8 @@ acquisition:
   note: >
     Access is granted on request (a data use agreement through Borealis). The
     reader expects SS01/ ... SS05/, each with the PSG EDFs and an annotations/
-    folder of base EDFs: <path>/SS03/01-03-0001 PSG.edf.
+    folder of base EDFs: <path>/SS03/01-03-0001 PSG.edf. A path one or two
+    levels above them (the archive's MASS/Original layout) works too.
 
 signal:
   notch_freq: 60.0

@@ -97,6 +97,31 @@ class _PhysioExSplitDataset(Dataset):
 
 # ---------------------------------------------------------------------------
 # Collation: physioex → benchmark batch contract
+#
+# A recording without one of the requested channels gets a zero-filled slot
+# under the key ``__missing_<request>_<i>``. It is named after the first of
+# these electrodes the recording does not have, so the zero channel sits at an
+# electrode that is really absent instead of under an empty name.
+_ABSENT_ELECTRODES = ("C4", "C3", "F4", "F3", "O2", "O1", "T4", "T3", "P4", "P3", "Fp2", "Fp1")
+
+
+def _standard_names(order: Sequence[str],
+                    to_standard: Optional[Dict[str, str]] = None) -> List[str]:
+    """The standard 10-20 name of each channel key of one item."""
+    to_standard = to_standard or {}
+    names: List[Optional[str]] = [
+        None if str(ch).startswith("__missing_") else to_standard.get(ch, _strip_to_standard(ch))
+        for ch in order
+    ]
+    free = [e for e in _ABSENT_ELECTRODES if e not in names]
+    out: List[str] = []
+    for i, name in enumerate(names):
+        if name is None:
+            name = free.pop(0) if free else f"absent{i}"
+        out.append(name)
+    return out
+
+
 # ---------------------------------------------------------------------------
 
 def _collate_physioex(batch: List[Dict[str, Any]],
@@ -104,12 +129,22 @@ def _collate_physioex(batch: List[Dict[str, Any]],
                       dataset_name: str = "unknown") -> Dict[str, Any]:
     """Convert physioex per-item dicts to EEGBenchmarks batch contract."""
     channel_order = batch[0]["channel_order"]
+    std_order = _standard_names(channel_order, to_standard)
 
     signals_list, labels_list, meta_list = [], [], []
 
     for item in batch:
         channels = []
-        for ch_key in channel_order:
+        # Recordings of one cohort can store a requested channel under
+        # different keys (a C4 and an M1 signal in one, a single C4-M1 signal
+        # in another). Read each item's own keys, in the order of the first
+        # item's standard names, so every row of the batch has the same layout.
+        item_order = item.get("channel_order", channel_order)
+        if list(item_order) != list(channel_order):
+            by_std = dict(zip(_standard_names(item_order, to_standard), item_order))
+            if all(w in by_std for w in std_order):
+                item_order = [by_std[w] for w in std_order]
+        for ch_key in item_order:
             sig = item["signals"][ch_key]
             if sig.ndim == 2:
                 sig = sig[0]
@@ -123,10 +158,7 @@ def _collate_physioex(batch: List[Dict[str, Any]],
         labels_list.append(label)
 
         subject_info = item.get("subject", {})
-        if to_standard:
-            std_names = [to_standard.get(ch, _strip_to_standard(ch)) for ch in channel_order]
-        else:
-            std_names = [_strip_to_standard(ch) for ch in channel_order]
+        std_names = list(std_order)
 
         # Read sampling rate and unit from physioex channel_info
         ch_info = item.get("channel_info", {})

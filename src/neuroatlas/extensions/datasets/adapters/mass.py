@@ -24,6 +24,7 @@ from neuroatlas.extensions.datasets.dataio.mass import (
 
 from ._runtime_keys import SLEEP_STAGE_ONLY
 from .base import BenchmarkDataModule
+from .._missing import require_recordings
 
 
 # ---------------------------------------------------------------------------
@@ -206,6 +207,7 @@ class MASSBenchmarkDataModule(BenchmarkDataModule):
         self._compute_recording_stats = compute_recording_stats
         self._subset_filter = set(subset_filter) if subset_filter else None
 
+        self._data_root = data_root
         self._all_records = scan_mass_subjects(data_root, subsets=subsets)
 
         # Compute fold assignments (cheap — just shuffle + chunk, no annotation reading)
@@ -308,6 +310,9 @@ class MASSBenchmarkDataModule(BenchmarkDataModule):
         return True
 
     def full_embedding_dataloader(self) -> _LoaderAdapter:
+        # an empty folder would otherwise give an empty embedding cache
+        require_recordings("mass", self._all_records, self._data_root,
+                           what="no MASS subset folders (SS01 to SS05, with annotations) in")
         if self.embed_chunk is not None:
             from neuroatlas.benchmarking_helpers.registry.contracts import chunk_records
             records = chunk_records(self._all_records, *self.embed_chunk)
