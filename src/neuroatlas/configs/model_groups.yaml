@@ -20,9 +20,10 @@ groups:
       EEG foundation models: pretrained on EEG or neurophysiological data with
       masked reconstruction, contrastive, autoregressive, token-prediction or
       multimodal objectives. (App. A.2 also names MIRepNet, which has no
-      wrapper here yet.)
+      wrapper here yet.) The Universal Brain Model (UBM), released after the
+      paper, is one too; it runs in a Python environment of its own.
     families: [biot, cbramod, eegpt, labram, neurogpt, neurolm, neurorvq,
-               reve, sleepfm, steegformer]
+               reve, sleepfm, steegformer, ubm]
 
   ts_fm:
     description: >
@@ -47,7 +48,7 @@ groups:
     families: [axon]
 
 # Every family below is registered and every registered family is above:
-# 10 EEG-FM + 3 TS-FM + 7 Supervised-Pre from the paper, plus AXON in other.
+# 11 EEG-FM (the paper's 10 plus UBM) + 3 TS-FM + 7 Supervised-Pre, plus AXON in other.
 # An `other:` block used to sit here listing brainbert, sjepa, timesfm,
 # timemoe, lagllama, sleepgpt and physioex as "runnable by name". None of
 # them had a wrapper any more, so `--models brainbert` did not work and the

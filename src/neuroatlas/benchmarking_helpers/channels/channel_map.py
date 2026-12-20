@@ -169,6 +169,13 @@ def _default_yaml_path(dataset: str) -> Path:
     return candidates[0]
 
 
+#: Families that read another family's entries on every map that has no entry
+#: of their own (``family: source``). UBM places each electrode by its 10-05
+#: name, as REVE does, so it is given the same channels under the same names;
+#: each wrapper resolves the names to positions itself.
+SHARED_ENTRIES: Dict[str, str] = {"ubm": "reve"}
+
+
 def load_channel_map(
     dataset: str, *, base_dir: Optional[Path] = None
 ) -> Optional[ChannelMap]:
@@ -312,6 +319,18 @@ def load_channel_map(
         per_model[model] = {str(k): str(v) for k, v in entry.items()}
         if pass_through:
             pass_through_models.add(str(model))
+
+    # A family that reads another's entries, on a map without its own.
+    for family, source in SHARED_ENTRIES.items():
+        if family in per_model or source not in per_model:
+            continue
+        per_model[family] = per_model[source]
+        if source in notes:
+            notes[family] = notes[source]
+        if source in pass_through_models:
+            pass_through_models.add(family)
+        if source in model_montage:
+            model_montage[family] = model_montage[source]
 
     return ChannelMap(
         dataset=str(declared_dataset),

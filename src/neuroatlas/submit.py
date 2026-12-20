@@ -37,7 +37,7 @@ from neuroatlas import _paths
 # environment a job inherits from the machine that wrote it (locations only:
 # no token is ever written into a job script -- jobs run offline)
 _PASS_ENV = ("NEUROATLAS_HOME", "EEG_DATA_ROOT", "EEG_CACHE_ROOT", "NEUROATLAS_OUTPUT_ROOT",
-             "NEUROATLAS_MODELS_ROOT", "MNE_DATA",
+             "NEUROATLAS_MODELS_ROOT", "MNE_DATA", "NEUROATLAS_UBM_PYTHON",
              "HF_HOME", "HF_HUB_CACHE",
              # so the job imports the same neuroatlas as the submitter (a checkout
              # on PYTHONPATH rather than an install)

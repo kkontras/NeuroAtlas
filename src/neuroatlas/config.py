@@ -56,7 +56,13 @@ SETTINGS: Dict[str, Setting] = {s.key: s for s in (
 )}
 
 # Keys a config file may hold besides the roots.
-_OTHER_KEYS = {"dataset_paths"}
+_OTHER_KEYS = {"dataset_paths", "ubm_python"}
+
+#: The Python of the environment the UBM models run in (universal-brain needs
+#: Python >= 3.12 and numpy >= 2): ``ubm_python`` in the file, or this variable.
+UBM_PYTHON_ENV = "NEUROATLAS_UBM_PYTHON"
+UBM_SETUP = ("python3.12 -m venv ~/ubm-env && ~/ubm-env/bin/pip install universal-brain && "
+             "neuroatlas config set ubm_python ~/ubm-env/bin/python")
 
 # A per-dataset key names a path when it contains one of these (data_root,
 # bids_root, raw_dir, cache_root, preprocessed_path, ...).
@@ -288,6 +294,17 @@ def resolve(key: str, data: Optional[Dict[str, Any]] = None) -> Resolved:
 
 def get(key: str) -> Optional[Path]:
     return resolve(key).value
+
+
+def ubm_python(data: Optional[Dict[str, Any]] = None) -> Optional[Path]:
+    """The Python of the UBM environment: ``$NEUROATLAS_UBM_PYTHON``, else
+    ``ubm_python`` in the file, else None."""
+    env = os.environ.get(UBM_PYTHON_ENV)
+    if env:
+        return _from_env(env)
+    data = load_file(strict=False) if data is None else data
+    value = data.get("ubm_python")
+    return _from_file(value) if value else None
 
 
 def dataset_paths(slug: str, data: Optional[Dict[str, Any]] = None) -> Dict[str, str]:

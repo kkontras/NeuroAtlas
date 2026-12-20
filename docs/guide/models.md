@@ -2,7 +2,7 @@
 
 A model enters a benchmark as a checkpoint, one set of weights. It is never fine-tuned: the
 benchmark extracts embeddings with the frozen model and fits a linear probe on them. This chapter
-describes the 44 checkpoints, how to select them on the command line, and how to get their
+describes the 49 checkpoints, how to select them on the command line, and how to get their
 weights.
 
 ## 3.1 Groups
@@ -12,11 +12,11 @@ checkpoints:
 
 | Alias | Group | Checkpoints | Models |
 |---|---|---|---|
-| `all_fm` | `eeg_fm` | 12 EEG foundation models | BIOT, CBraMod, EEGPT, LaBraM, Neuro-GPT, NeuroLM, NeuroRVQ, REVE, SleepFM, ST-EEGFormer (S/B/L) |
+| `all_fm` | `eeg_fm` | 16 EEG foundation models | BIOT, CBraMod, EEGPT, LaBraM, Neuro-GPT, NeuroLM, NeuroRVQ, REVE, SleepFM, ST-EEGFormer (S/B/L), UBM (xtiny/tiny/small/base) |
 | `all_ts` | `ts_fm` | 10 general time-series foundation models | Chronos-T5 (T/S/B/L), Moirai (S/B/L), MOMENT (S/B/L) |
 | `all_supervised` | `supervised` | 20 models trained with labels on other EEG data | CoRe-Sleep, SleepTransformer, SleePyCo, DeepSOZ-HEM, Seizure-Transformer, EEGNet (12 checkpoints) |
-| `all_random` | `baseline` | 2 untrained baselines | CBraMod, REVE |
-| `all` | | every checkpoint (44) | |
+| `all_random` | `baseline` | 3 untrained baselines | CBraMod, REVE, UBM base |
+| `all` | | every checkpoint (49) | |
 
 `neuroatlas list models` lists every checkpoint, and `neuroatlas list models all_fm` one group.
 For each checkpoint it shows the family and group, where the weights come from, the sampling rate
@@ -38,8 +38,8 @@ with exit status 2.
 
 ## 3.3 Models a benchmark leaves out
 
-Each benchmark runs the checkpoints the paper evaluates on it. The others are left out of
-`-m all` and every alias, and naming one is refused.
+Each benchmark runs the checkpoints that apply to it: those the paper evaluates on it, and UBM.
+The others are left out of `-m all` and every alias, and naming one is refused.
 
 | Benchmark | Left out | Why |
 |---|---|---|
@@ -51,7 +51,7 @@ Each benchmark runs the checkpoints the paper evaluates on it. The others are le
 | BCI benchmarks | `deepsoz_hem`, `seizure_transformer` | seizure-detection models |
 
 `list benchmarks` and `show` list the same exclusions.
-`neuroatlas list models --benchmark epilepsy` lists the 26 checkpoints epilepsy evaluates. Naming
+`neuroatlas list models --benchmark epilepsy` lists the 31 checkpoints epilepsy evaluates. Naming
 a left-out checkpoint fails like this:
 
 ```text
@@ -129,3 +129,37 @@ at commit a7c13bd. Each file is checked against its recorded SHA-256 and stored 
 `<models root>/foundation/deepsoz_hem/`.
 
 CoRe-Sleep and SleepTransformer are release assets of this repository.
+
+The Universal Brain Model's weights are under CC BY-NC 4.0. UBM runs in an environment of its
+own, described in the next section.
+
+## 3.6 The Universal Brain Model
+
+The [Universal Brain Model](https://github.com/facebookresearch/universal-brain) (UBM) is an
+encoder pretrained on EEG, MEG, iEEG, fMRI and fNIRS. NeuroAtlas runs its EEG encoder at the four
+released sizes, `ubm_xtiny_pretrained` (1.8M parameters), `ubm_tiny_pretrained` (5.6M),
+`ubm_small_pretrained` (22M) and `ubm_base_pretrained` (85M), and the base architecture with random
+weights, `ubm_base_random_init`.
+
+Its package, `universal-brain`, needs Python 3.12 or newer and numpy 2, so it cannot share the
+NeuroAtlas environment. Install it in an environment of its own and tell NeuroAtlas where that
+environment's Python is:
+
+```bash
+python3.12 -m venv ~/ubm-env
+~/ubm-env/bin/pip install universal-brain
+neuroatlas config set ubm_python ~/ubm-env/bin/python
+neuroatlas models download ubm
+```
+
+`$NEUROATLAS_UBM_PYTHON` overrides the setting for one run. NeuroAtlas starts the encoder in that
+environment and passes it each batch, so `run`, `embed`, `check` and `submit` work as for any other
+model. `models status` reports `package missing` until the environment is set.
+
+UBM reads each window as its pretraining did: a 50 and 60 Hz notch, a 0.1-75 Hz band, 200 Hz, and
+each channel scaled by its recording's median and interquartile range, then clipped to ±20.
+Electrodes are placed by their 10-05 names, so UBM uses the same channels as REVE on every dataset.
+The recording-level statistics need a first pass over the dataset. The first extraction of a
+dataset reads every window once without the model, samples each recording's filtered signal and
+stores its quartiles under `<cache root>/model_statistics/`. Every UBM checkpoint and fold of that
+dataset then reuses them. `check` runs a single batch and scales each window by its own quartiles.

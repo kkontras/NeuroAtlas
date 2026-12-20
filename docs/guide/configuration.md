@@ -31,6 +31,10 @@ default.
 An environment variable overrides the file. This lets a cluster job redirect one run without
 touching your settings, and `submit` copies the variables that are set into every job script.
 
+One more setting is not a folder: `ubm_python`, the Python of the separate environment the
+Universal Brain Model runs in (`neuroatlas config set ubm_python ~/ubm-env/bin/python`, or
+`$NEUROATLAS_UBM_PYTHON`). See [the Universal Brain Model](models.md#36-the-universal-brain-model).
+
 ## 1.2 Datasets you already have
 
 Every dataset lives in its own folder, `<data root>/<dataset>`. If you already have a copy

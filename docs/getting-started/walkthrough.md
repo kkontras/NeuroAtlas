@@ -63,7 +63,7 @@ metric, quick dataset, datasets and variants. The quick dataset is the one
 `run` and `check` use by default. Add `--dataset full` to use all of a
 benchmark's datasets.
 
-`list models` shows the 44 checkpoints with their family, group, where the
+`list models` shows the 49 checkpoints with their family, group, where the
 weights come from, and the sampling rate and window each model was built
 for. A benchmark cuts its own windows (30 s epochs for sleep, 10 s windows
 for epilepsy, the trial for BCI) and resamples them to each model's rate.

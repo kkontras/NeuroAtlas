@@ -56,7 +56,7 @@ package that provides the `neuroatlas` command. The command downloads datasets a
 extracts embeddings with a frozen backbone, trains the probes on the paper's folds and reports
 the results.
 
-The benchmark has 12 tasks across four domains, 42 datasets and 44 model checkpoints. The models
+The benchmark has 12 tasks across four domains, 42 datasets and 49 model checkpoints. The models
 fall into four groups: EEG foundation models, time-series foundation models, supervised
 baselines, and randomly initialized baselines.
 
@@ -84,6 +84,8 @@ pip install --no-deps "momentfm==0.1.4"
 ```
 
 Moirai needs an older PyTorch and has its own environment, described in `requirements-tsfm.txt`.
+The Universal Brain Model (UBM) needs Python 3.12 and also runs from an environment of its own:
+install `universal-brain` there and point `neuroatlas config set ubm_python` at its Python.
 
 The default PyTorch build needs a GPU with compute capability 7.5 or higher and a CUDA 13 driver.
 On older hardware, install a CUDA 12 build of PyTorch first. The probes themselves run on the CPU.
@@ -159,13 +161,13 @@ downloads only the first five recordings.
 
 | Group | Selector | Models |
 |---|---|---|
-| EEG foundation models | `all_fm` | BIOT, CBraMod, EEGPT, LaBraM, Neuro-GPT, NeuroLM, NeuroRVQ, REVE, SleepFM, ST-EEGFormer (S/B/L) |
+| EEG foundation models | `all_fm` | BIOT, CBraMod, EEGPT, LaBraM, Neuro-GPT, NeuroLM, NeuroRVQ, REVE, SleepFM, ST-EEGFormer (S/B/L), UBM (xtiny/tiny/small/base) |
 | Time-series foundation models | `all_ts` | Chronos-T5 (T/S/B/L), Moirai (S/B/L), MOMENT (S/B/L) |
 | Supervised baselines | `all_supervised` | CoRe-Sleep, SleepTransformer, SleePyCo, DeepSOZ-HEM, Seizure-Transformer, EEGNet (12 checkpoints) |
-| Random initialization | `all_random` | CBraMod, REVE |
+| Random initialization | `all_random` | CBraMod, REVE, UBM base |
 
 Download weights with `neuroatlas models download <model>` and list all checkpoints with
-`neuroatlas list models`. Each benchmark only includes the models that the paper evaluates on it.
+`neuroatlas list models`. Each benchmark leaves out the models that do not apply to it.
 
 ## Repository structure
 
