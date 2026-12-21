@@ -162,8 +162,10 @@ def _collate_physioex(batch: List[Dict[str, Any]],
 
         # Read sampling rate and unit from physioex channel_info
         ch_info = item.get("channel_info", {})
-        first_ch_info = ch_info.get(channel_order[0], {}) if ch_info else {}
-        fs_out = first_ch_info.get("fs_out", None)
+        # the rate of the first channel the recording has: a zero-filled
+        # slot for a channel it lacks carries no channel_info
+        fs_out = next((ch_info[ch]["fs_out"] for ch in channel_order
+                       if ch_info and ch_info.get(ch, {}).get("fs_out") is not None), None)
         # physioex converts all signals to µV during EDF reading (_unit_scale_to_uv)
         unit = "uV"
 
