@@ -124,6 +124,9 @@ def _standard_names(order: Sequence[str],
 
 # ---------------------------------------------------------------------------
 
+_COHORT_RATE: Dict[str, float] = {}
+
+
 def _collate_physioex(batch: List[Dict[str, Any]],
                       to_standard: Optional[Dict[str, str]] = None,
                       dataset_name: str = "unknown") -> Dict[str, Any]:
@@ -182,6 +185,19 @@ def _collate_physioex(batch: List[Dict[str, Any]],
             meta_entry["sampling_rate"] = float(fs_out)
 
         meta_list.append(meta_entry)
+
+    # A recording with none of the requested channels has only zero-filled
+    # slots, so it carries no rate of its own. Every recording of a cohort is
+    # resampled to one rate: take it from the batch, else from an earlier batch
+    # of this cohort, else from the window length (30-second epochs).
+    rates = [m["sampling_rate"] for m in meta_list if "sampling_rate" in m]
+    if rates:
+        _COHORT_RATE[dataset_name] = rates[0]
+    fallback = _COHORT_RATE.get(dataset_name)
+    for m, sig in zip(meta_list, signals_list):
+        if "sampling_rate" not in m:
+            m["sampling_rate"] = float(fallback if fallback is not None
+                                       else sig.shape[-1] / 30.0)
 
     eeg_tensor = torch.stack(signals_list, dim=0)
     label_tensor = torch.stack(labels_list, dim=0)
