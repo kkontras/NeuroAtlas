@@ -28,6 +28,11 @@ Christos Chatzichristos<sup>1</sup>, Paul Pu Liang<sup>2</sup>, Maarten De Vos<s
 
 ![NeuroAtlas overview](https://raw.githubusercontent.com/kkontras/NeuroAtlas/main/docs/figures/neuroatlas_overview.png)
 
+## Updates
+
+- **2026-12-24, v0.2.0:** three more EEG foundation models, each with a random-weight copy: Meta's Universal Brain Model (UBM; xtiny, tiny, small, base), MIND-EEG (tiny, small, base, large) and AXON. Also eleven dataset reader and cache fixes.
+- **2026-10-09, v0.1.1:** first release on PyPI (`pip install neuroatlas-bench`).
+
 ## Abstract
 
 Foundation models (FMs) promise to extract unified representations that generalize across
@@ -69,7 +74,7 @@ pip install neuroatlas-bench
 NeuroAtlas requires Python 3.10 or newer and runs on Linux. The install takes about 5 minutes and
 6.5 GB of disk space. The command and the Python import are both `neuroatlas`. To install exactly
 the package versions used in the paper, add
-`-c https://raw.githubusercontent.com/kkontras/NeuroAtlas/v0.1.1/requirements-fm.txt`.
+`-c https://raw.githubusercontent.com/kkontras/NeuroAtlas/v0.2.0/requirements-fm.txt`.
 
 Some models and datasets need extra packages:
 
@@ -165,7 +170,7 @@ downloads only the first five recordings.
 | Time-series foundation models | `all_ts` | Chronos-T5 (T/S/B/L), Moirai (S/B/L), MOMENT (S/B/L) |
 | Supervised baselines | `all_supervised` | CoRe-Sleep, SleepTransformer, SleePyCo, DeepSOZ-HEM, Seizure-Transformer, EEGNet (12 checkpoints) |
 | Other models (not in the paper) | `other` | MIND-EEG (T/S/B/L), AXON |
-| Random initialization | `all_random` | CBraMod, MIND-EEG base, REVE, UBM base |
+| Random initialization | `all_random` | AXON, CBraMod, MIND-EEG base, REVE, UBM base |
 
 Download weights with `neuroatlas models download <model>` and list all checkpoints with
 `neuroatlas list models`. Each benchmark leaves out the models that do not apply to it.

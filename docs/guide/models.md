@@ -16,7 +16,7 @@ of its checkpoints:
 | `all_ts` | `ts_fm` | 10 general time-series foundation models | Chronos-T5 (T/S/B/L), Moirai (S/B/L), MOMENT (S/B/L) |
 | `all_supervised` | `supervised` | 20 models trained with labels on other EEG data | CoRe-Sleep, SleepTransformer, SleePyCo, DeepSOZ-HEM, Seizure-Transformer, EEGNet (12 checkpoints) |
 | | `other` | 5 models outside the paper's evaluation | MIND-EEG (T/S/B/L), AXON |
-| `all_random` | `baseline` | 4 untrained baselines | CBraMod, MIND-EEG base, REVE, UBM base |
+| `all_random` | `baseline` | 5 untrained baselines | AXON, CBraMod, MIND-EEG base, REVE, UBM base |
 | `all` | | every checkpoint (49) | |
 
 `neuroatlas list models` lists every checkpoint, and `neuroatlas list models all_fm` one group.

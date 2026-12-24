@@ -26,7 +26,7 @@ The install takes about 5 minutes and 6.5 GB of disk space. To install exactly t
 versions used in the paper, add the constraints file:
 
 ```bash
-pip install neuroatlas-bench -c https://raw.githubusercontent.com/kkontras/NeuroAtlas/v0.1.1/requirements-fm.txt
+pip install neuroatlas-bench -c https://raw.githubusercontent.com/kkontras/NeuroAtlas/v0.2.0/requirements-fm.txt
 ```
 
  The distribution is called `neuroatlas-bench`; the
