@@ -16,6 +16,7 @@ channels_available: &id001
 - AF4
 channels_used: *id001
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     AF3: AF3
     F7: F7

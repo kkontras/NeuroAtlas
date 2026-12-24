@@ -46,9 +46,21 @@ class HubFolder:
     required: Tuple[str, ...]
     per_checkpoint_subfolder: bool = False
     companions: Tuple[Tuple[str, str], ...] = ()   # (sibling folder name, repo id)
+    revision: Optional[str] = None
+    allow_patterns: Optional[Tuple[str, ...]] = None
+    max_workers: int = 8
+
+
+AXON_REPO = "MannasAI/pratibha-axon"
+AXON_REVISION = "88d3fb40f14b6987b29dda14abcc8a774463f7cd"
 
 
 HUB_FOLDERS: Dict[str, HubFolder] = {
+    AXON_REPO: HubFolder(
+        required=("config.json", "model.safetensors"),
+        revision=AXON_REVISION,
+        allow_patterns=("config.json", "model.safetensors", "README.md"),
+        max_workers=1),
     "PierreGtch/EEGNetv4": HubFolder(required=("kwargs.pkl", "model-params.pkl"),
                                      per_checkpoint_subfolder=True),
     "brain-bzh/reve-base": HubFolder(
@@ -564,14 +576,15 @@ _HF_FILENAME_MAP = {
 
 
 def download_hub_folder(local_dir: Path, repo_id: str, allow_patterns=None,
-                        token: Optional[str] = None) -> Path:
+                        token: Optional[str] = None, revision: Optional[str] = None,
+                        max_workers: int = 8) -> Path:
     """Fetch (part of) a hub repository into *local_dir*, as plain files."""
     from huggingface_hub import snapshot_download
 
     local_dir.mkdir(parents=True, exist_ok=True)
     with hub_progress(local_dir):
         snapshot_download(repo_id=repo_id, local_dir=str(local_dir), allow_patterns=allow_patterns,
-                          token=token)
+                          token=token, revision=revision, max_workers=max_workers)
     return local_dir
 
 
@@ -643,9 +656,10 @@ def _download_hub_checkpoint_folder(local_path: Path, repo_id: str, folder: HubF
     if folder.per_checkpoint_subfolder:
         # the repo's <name>/ lands at local_path when local_dir is its parent
         download_hub_folder(local_path.parent, repo_id, allow_patterns=[f"{local_path.name}/*"],
-                            token=token)
+                            token=token, revision=folder.revision, max_workers=folder.max_workers)
     else:
-        download_hub_folder(local_path, repo_id, token=token)
+        download_hub_folder(local_path, repo_id, allow_patterns=folder.allow_patterns,
+                            token=token, revision=folder.revision, max_workers=folder.max_workers)
     for sibling, companion in folder.companions:
         download_hub_folder(local_path.parent / sibling, companion, token=token)
     lacking = missing_files(local_path, "huggingface", repo_id)

@@ -17,6 +17,7 @@ channels_used:
    FP2-F4, F4-C4, C4-P4, P4-O2]
 
 per_model:
+  axon: {mode: label_pass_through}
   # REVE resolves bipolar 'A-B' names by splitting on '-' and averaging
   # the two electrode positions (reve.py:104-131), so the target names
   # are the bipolar strings themselves and each half must exist in the

@@ -17,6 +17,7 @@ channels_used:
    FP2-F4, F4-C4, C4-P4, P4-O2]
 
 per_model:
+  axon: {mode: label_pass_through}
   reve:
     FP1-F7: FP1-F7
     F7-T3: F7-T3

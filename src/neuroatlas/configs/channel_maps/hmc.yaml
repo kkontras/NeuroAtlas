@@ -11,6 +11,7 @@ channels_used:
   - C3
 
 per_model:
+  axon: {mode: label_pass_through}
   eegpt:
     F4: F4
     C4: C4
