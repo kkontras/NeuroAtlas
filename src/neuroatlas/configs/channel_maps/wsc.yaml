@@ -72,6 +72,15 @@ per_model:
     O1_M2: O1
     O2_M1: O2
     Pz_M2: Pz
+  mind:
+    C3_M2: C3-M2
+    C4_M1: C4-M1
+    Cz_M2: Cz-M2
+    F3_M2: F3-M2
+    F4_M1: F4-M1
+    O1_M2: O1-M2
+    O2_M1: O2-M1
+    Pz_M2: Pz-M2
   steegformer:
     C3_M2: C3
     C4_M1: C4
@@ -177,6 +186,7 @@ notes:
   labram: Linked-mastoid bipolars → standard_1020 referential anchors.
   neurolm: Linked-mastoid bipolars → referential 10-20 anchors.
   reve: Linked-mastoid bipolars → lowercase 10-20 names per REVE position bank.
+  mind: Mastoid-referenced derivations written as electrode pairs; MIND-EEG places a pair by both of its electrodes.
   steegformer: Linked-mastoid bipolars → referential 10-20 anchors; mixed-case per STEEGFORMER_CHANNEL_MAP (Cz not CZ, Pz not PZ).
   neurorvq: Linked-mastoid bipolars → referential 10-20 anchors.
   neurogpt: Linked-mastoid bipolars → referential 10-20 anchors in NeuroGPT's legacy layout (match-ratio 8/22).

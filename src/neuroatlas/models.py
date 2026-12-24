@@ -113,6 +113,9 @@ _NOTES = {
                                       "(streams up to 3.4 GB of image layers; keeps the 168 MB model.pth)",
     "eegpt_pretrained": "from Hugging Face (eeg-telecom-paris/eegpt-large-official), byte-identical "
                         "to the authors' Figshare release",
+    **{f"mind_{size}_pretrained": "weights CC BY-NC 4.0 (non-commercial use only; "
+                                  "https://huggingface.co/OrangeJuicy/mind-eeg)"
+       for size in ("tiny", "small", "base", "large")},
 }
 
 

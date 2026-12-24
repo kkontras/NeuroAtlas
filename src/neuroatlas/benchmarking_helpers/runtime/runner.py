@@ -654,7 +654,7 @@ class BenchmarkRunner:
                 # The montage this model was pretrained on (the map's
                 # model_montage), not one montage for every model.
                 dataset_config["montage"] = montage
-        if checkpoint_spec.model_family.lower() in {"reve", "biot", "sleepfm", "steegformer", "neurogpt"}:
+        if checkpoint_spec.model_family.lower() in {"reve", "mind", "biot", "sleepfm", "steegformer", "neurogpt"}:
             dataset_config = {**dataset_config, "compute_recording_stats": True}
         return dataset_config
 

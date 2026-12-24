@@ -1,0 +1,24 @@
+MIND-EEG model code
+
+The Python modules in this folder and resources/channel_positions_head.json are
+the models/ package of https://github.com/OrangeP0P/mind-eeg at commit
+6b254e079d84ee8bebc7ff1bfe29fd0caaf289e7, copied without changes. They are
+under the MIT licence in LICENSE.upstream (Copyright (c) 2026 MIND-EEG Authors).
+
+SHA-256 of each file as copied:
+  __init__.py                           bbbfe9201a6563afe86c3e4533da226e7aee66d7568d7fe1bf71961e7a10aa2e
+  backbone.py                           7191469aad348ed2e550ac74b615b3bc20997ceacc5c679549aa2881931fc124
+  config.py                             e22471afa38d20ad15441a7a3e95cbfe29daee899891ef992cf0f995212a8a6e
+  coordinates.py                        8480d9ecd454bcafc10de4ab7daa0c0f153f6cd432425b1c2d8bdf5588cd5c88
+  encoder.py                            b3a640618bc8c2fc8b1cba4d939eeaafd8ad4a9e1a4ac2a67a966a2da4ac6243
+  geometry.py                           efbe97693910a25f0056e86307558083e5e670b5e65693d0d2f5a5ec29dbca81
+  mind.py                               a4dddc6db111a881fb7ac169ef89e0e1a6cf70ae2b2373901f7cc3ffc35b5121
+  resources/channel_positions_head.json a5a0ce6434e81467a8296bc899016c04e2123fca2f302e0235507326baa7fa34
+
+The pretrained weights are not part of this package. They are published at
+https://huggingface.co/OrangeJuicy/mind-eeg under CC BY-NC 4.0 (non-commercial
+use only); `neuroatlas models download mind_<size>_pretrained` fetches one at a
+pinned revision.
+
+Reference: Chen et al., "MIND-EEG: Scaling EEG Foundation Models with 800k
+Hours of Heterogeneous Data", arXiv:2612.24072, 2026.

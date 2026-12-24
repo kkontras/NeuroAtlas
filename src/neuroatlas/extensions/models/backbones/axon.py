@@ -180,42 +180,59 @@ class AXONBackbone(BenchmarkBackbone):
         super().__init__(spec)
         from safetensors.torch import load_file
 
-        folder = ensure_checkpoint(
-            spec.checkpoint_path,
-            spec.source_type,
-            spec.source_reference,
-            identifier=spec.identifier,
-        )
-        config = json.loads((folder / "config.json").read_text())
-        if float(config.get("sfreq", 200.0)) != 200.0:
-            raise ValueError("AXON: this wrapper requires a 200 Hz checkpoint.")
-        if config.get("normalize_input", True) is not True:
-            raise ValueError("AXON: expected the released normalized-input model.")
-        if config.get("activation", "torch.nn.modules.activation.GELU") not in (
-            "torch.nn.modules.activation.GELU",
-            "torch.nn.GELU",
-        ):
-            raise ValueError("AXON: the vendored encoder requires GELU activation.")
-
-        kwargs = {
-            name: config[name]
-            for name in _ARCHITECTURE_FIELDS
-            if name in config
-        }
-        self.model = AXONEncoder(**kwargs)
-        if self.model.embed_dim != spec.embedding_dim:
-            raise ValueError(
-                "AXON: checkpoint embedding width differs from the model spec."
+        if spec.source_type == "random_init":
+            # The released architecture (its defaults equal the checkpoint's
+            # config.json) with seeded random weights: the pretraining control.
+            torch.manual_seed(33)
+            self.model = AXONEncoder()
+            self._load_report = {"encoder_tensors_loaded": 0, "weight_source": "random_init"}
+        else:
+            folder = ensure_checkpoint(
+                spec.checkpoint_path,
+                spec.source_type,
+                spec.source_reference,
+                identifier=spec.identifier,
             )
+            config = json.loads((folder / "config.json").read_text())
+            if float(config.get("sfreq", 200.0)) != 200.0:
+                raise ValueError("AXON: this wrapper requires a 200 Hz checkpoint.")
+            if config.get("normalize_input", True) is not True:
+                raise ValueError("AXON: expected the released normalized-input model.")
+            if config.get("activation", "torch.nn.modules.activation.GELU") not in (
+                "torch.nn.modules.activation.GELU",
+                "torch.nn.GELU",
+            ):
+                raise ValueError("AXON: the vendored encoder requires GELU activation.")
 
-        state = load_file(str(folder / "model.safetensors"), device="cpu")
-        self._load_report = _load_encoder_state(self.model, state)
+            kwargs = {
+                name: config[name]
+                for name in _ARCHITECTURE_FIELDS
+                if name in config
+            }
+            self.model = AXONEncoder(**kwargs)
+            if self.model.embed_dim != spec.embedding_dim:
+                raise ValueError(
+                    "AXON: checkpoint embedding width differs from the model spec."
+                )
+
+            state = load_file(str(folder / "model.safetensors"), device="cpu")
+            self._load_report = _load_encoder_state(self.model, state)
         self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
         self.model.to(self.device).eval()
 
         self._unit_warned = False
         self._warned_channel_sets = set()
         self._last_channel_report = {}
+
+    @staticmethod
+    def _epoch_seconds(item, x):
+        """The window's length: meta['epoch_seconds'] when the dataset gives it, else the
+        signal's own length (HMC and HomePAP give none; their windows are 30 s, not the 10 s
+        AXON was pretrained on, and AXON's patching takes any length)."""
+        if item.get("epoch_seconds"):
+            return item["epoch_seconds"]
+        rate = read_sampling_rate(item)
+        return x.shape[-1] / float(rate) if rate else None
 
     def _prepare_input(self, batch):
         self.validate_batch(batch)
@@ -235,7 +252,7 @@ class AXONBackbone(BenchmarkBackbone):
             [
                 {**item, "sampling_rate": read_sampling_rate(item),
                  "unit": item.get("unit") or "uV",
-                 "epoch_seconds": item.get("epoch_seconds", self.spec.expected_epoch_seconds)}
+                 "epoch_seconds": self._epoch_seconds(item, x)}
                 for item in meta
             ],
             keys=("sampling_rate", "unit", "channels", "epoch_seconds"),
@@ -250,9 +267,7 @@ class AXONBackbone(BenchmarkBackbone):
         if rate is None or not math.isfinite(rate) or rate <= 0:
             raise ValueError("AXON requires a positive meta['sampling_rate'].")
 
-        seconds = float(
-            first.get("epoch_seconds", self.spec.expected_epoch_seconds)
-        )
+        seconds = float(self._epoch_seconds(first, x))
         if not math.isfinite(seconds) or seconds <= 0:
             raise ValueError("AXON requires a positive epoch duration.")
         if abs(x.shape[-1] - round(rate * seconds)) > 1:
@@ -275,20 +290,19 @@ class AXONBackbone(BenchmarkBackbone):
         x = unit_to_uv(x, str(unit))
         assert_finite(x, "axon:unit_conversion")
 
-        nonzero = x.ne(0).any(dim=0).any(dim=-1)
-        indices = nonzero.nonzero(as_tuple=True)[0].tolist()
-        if not indices:
-            raise ValueError("AXON: every input channel is zero-padded.")
+        # Channels that are all zero in a window (absent from its recording)
+        # are left out of that window only, so a window's embedding does not
+        # depend on the other windows in its batch.
+        present = x.ne(0).any(dim=-1)
         zero_dropped = [
             {"label": str(label), "reason": "all_zero"}
             for index, label in enumerate(labels)
-            if not nonzero[index].item()
+            if not present[:, index].any().item()
         ]
-        x = x[:, indices, :]
-        labels = [labels[index] for index in indices]
 
         kept, positions, dropped = _resolve_channels(labels)
         x = x[:, kept, :]
+        present = present[:, kept]
         used = [labels[index] for index in kept]
         if dropped:
             key = tuple(item["label"] for item in dropped)
@@ -320,16 +334,34 @@ class AXONBackbone(BenchmarkBackbone):
         return (
             x.to(self.device),
             torch.as_tensor(positions, device=self.device, dtype=x.dtype),
+            present,
         )
 
     def _tokens(self, batch):
-        x, positions = self._prepare_input(batch)
+        x, positions, _ = self._prepare_input(batch)
         tokens = self.model(x, positions)
         assert_finite(tokens, "axon:tokens")
         return tokens
 
     def forward_features(self, batch):
-        return self._tokens(batch).mean(dim=(1, 2))
+        """Mean of each window's tokens over the channels present in it.
+
+        Windows are grouped by which channels they carry; a window with no
+        signal at all keeps every channel (its z-scored input is zero).
+        """
+        x, positions, present = self._prepare_input(batch)
+        out = torch.empty(x.shape[0], self.model.embed_dim, device=x.device, dtype=x.dtype)
+        patterns, group = torch.unique(present, dim=0, return_inverse=True)
+        for g, pattern in enumerate(patterns):
+            rows = (group == g).nonzero(as_tuple=True)[0].to(x.device)
+            cols = pattern.nonzero(as_tuple=True)[0]
+            if cols.numel() == 0:
+                cols = torch.arange(x.shape[1])
+            cols = cols.to(x.device)
+            tokens = self.model(x[rows][:, cols], positions[cols])
+            assert_finite(tokens, "axon:tokens")
+            out[rows] = tokens.mean(dim=(1, 2))
+        return out
 
     def extract_embeddings(self, batch):
         with torch.inference_mode():

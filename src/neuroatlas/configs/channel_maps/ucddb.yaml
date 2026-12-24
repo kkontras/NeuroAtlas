@@ -24,6 +24,9 @@ per_model:
   reve:
     C3A2: C3
     C4A1: C4
+  mind:
+    C3A2: C3-A2
+    C4A1: C4-A1
   steegformer:
     C3A2: C3
     C4A1: C4
@@ -63,6 +66,7 @@ notes:
   labram: Pre-referenced bipolars → standard_1020 referential anchors.
   neurolm: Pre-referenced bipolars → referential 10-20 anchors.
   reve: Pre-referenced bipolars → lowercase 10-20 names per REVE position bank.
+  mind: Ear-referenced derivations written as electrode pairs; MIND-EEG places a pair by both of its electrodes.
   steegformer: Pre-referenced bipolars → referential 10-20 anchors; monopolar anchor approximation.
   neurorvq: Pre-referenced bipolars → referential 10-20 anchors.
   neurogpt: Pre-referenced bipolars → referential 10-20 anchors in NeuroGPT's legacy layout (match-ratio 2/22).

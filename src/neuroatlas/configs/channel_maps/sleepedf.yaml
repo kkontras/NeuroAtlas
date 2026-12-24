@@ -22,6 +22,9 @@ per_model:
   reve:
     EEG Fpz-Cz: Fpz
     EEG Pz-Oz: Pz
+  mind:
+    EEG Fpz-Cz: Fpz-Cz
+    EEG Pz-Oz: Pz-Oz
   steegformer:
     EEG Fpz-Cz: Fpz
     EEG Pz-Oz: Pz
@@ -52,6 +55,7 @@ notes:
   labram: Bipolar midline onto standard_1020 referential names; shared vocabulary with NeuroLM.
   neurolm: Uppercase per NeuroLM standard_1020 vocabulary.
   reve: Lowercase 10-20 names per REVE position bank.
+  mind: The two bipolar derivations as electrode pairs, without the EDF 'EEG ' prefix; MIND-EEG places a pair by both of its electrodes.
   steegformer: Bipolar midline onto referential Fpz/Pz; mixed-case per STEEGFORMER_CHANNEL_MAP vocabulary.
   neurorvq: Bipolar midline onto referential Fpz/Pz anchors in NeuroRVQ's 99-ch vocabulary.
   neurogpt: Bipolar midline onto FZ/PZ referential slots in NeuroGPT's legacy 10-20 layout (match-ratio 2/22).

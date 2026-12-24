@@ -64,6 +64,7 @@ per_model:
     O1: O1
     Fz: Fz
     Pz: Pz
+  mind: {mode: label_pass_through}
   biot:
     C4: C4
     C3: C3

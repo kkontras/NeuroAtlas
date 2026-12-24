@@ -42,6 +42,7 @@ per_model:
   neurolm: {mode: label_pass_through}
   neurorvq: {mode: label_pass_through}
   reve: {mode: label_pass_through}
+  mind: {mode: label_pass_through}
   seizure_transformer: {mode: label_pass_through}
   sleep_transformer: {mode: label_pass_through}
   sleepfm: {mode: label_pass_through}

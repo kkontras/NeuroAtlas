@@ -50,6 +50,7 @@ per_model:
     F4-M1: F4
     O1-M2: O1
     O2-M1: O2
+  mind: {mode: label_pass_through}
   steegformer:
     C3-M2: C3
     C4-M1: C4

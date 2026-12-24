@@ -143,6 +143,7 @@ per_model:
     T6: P8
     O1: O1
     O2: O2
+  mind: {mode: label_pass_through}
   steegformer:
     Fp1: Fp1
     Fp2: Fp2

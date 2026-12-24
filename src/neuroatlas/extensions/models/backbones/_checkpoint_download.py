@@ -93,6 +93,20 @@ HUB_SAFETENSORS_AS_TORCH: Dict[str, Tuple[str, str]] = {
         "c45c31cb42f68f8b9c630a7739a8084ae5dd6a6608a0d732a5165f180c755a96"),
 }
 
+# Hub repositories that hold one weight file per checkpoint, fetched at a pinned
+# revision and checked by SHA-256: repo -> (revision, {file name: SHA-256}). The
+# checkpoint_path ends with the file name.
+#   OrangeJuicy/mind-eeg: MIND-EEG's four sizes (CC BY-NC 4.0), revision of
+#   2026-12-19.
+HUB_PINNED_FILES: Dict[str, Tuple[str, Dict[str, str]]] = {
+    "OrangeJuicy/mind-eeg": ("dc02c9be036120c66f0bcf046879004fa4ec4b32", {
+        "mind-tiny.safetensors": "f4c39086d6c5750335153634141ce21a7739c955b8b027cc34125736665e77dd",
+        "mind-small.safetensors": "3848870739d34abeaee6a357c19dcb1b0875c4fa9089c2dc819b0c663676f0db",
+        "mind-base.safetensors": "c07e1b2c3f48b68080de06748bc3b9025edd86fe94e1620c90a4c37fd2bc0694",
+        "mind-large.safetensors": "d23049be743a16a7587d63e75562525b5b9ff727f54a477fc5dbe2b1f5870ff1",
+    }),
+}
+
 # Docker images that are the only official distribution of a checkpoint:
 # image -> (path of the file inside the image, its SHA-256).
 DOCKER_FILES: Dict[str, Tuple[str, str]] = {
@@ -625,6 +639,8 @@ def _download_huggingface(local_path: Path, repo_id: str) -> Path:
         return _download_hub_checkpoint_folder(local_path, repo_id, folder, token)
     if repo_id in HUB_SAFETENSORS_AS_TORCH:
         return _download_safetensors_as_torch(local_path, repo_id, token)
+    if repo_id in HUB_PINNED_FILES:
+        return _download_pinned_hub_file(local_path, repo_id, token)
 
     repo_filename = _HF_FILENAME_MAP.get(repo_id, local_path.name)
     tail = Path(repo_filename).parts
@@ -668,6 +684,28 @@ def _download_hub_checkpoint_folder(local_path: Path, repo_id: str, folder: HubF
             f"https://huggingface.co/{repo_id} did not provide "
             f"{', '.join(lacking)}; the repository layout may have changed.")
     logger.info("Downloaded %s from HuggingFace %s", local_path.name, repo_id)
+    return local_path
+
+
+def _download_pinned_hub_file(local_path: Path, repo_id: str, token: Optional[str]) -> Path:
+    """One file of a :data:`HUB_PINNED_FILES` repository, at its pinned revision,
+    checked by SHA-256 before it is put at *local_path*."""
+    from huggingface_hub import hf_hub_download
+
+    revision, hashes = HUB_PINNED_FILES[repo_id]
+    filename = local_path.name
+    if filename not in hashes:
+        raise FileNotFoundError(f"{repo_id} has no pinned file {filename!r} "
+                                f"(pinned: {', '.join(sorted(hashes))})")
+    local_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="neuroatlas_dl_", dir=str(local_path.parent)) as tmp:
+        with hub_progress(tmp):
+            fetched = Path(hf_hub_download(repo_id=repo_id, filename=filename, revision=revision,
+                                           local_dir=tmp, token=token))
+        progress.current().phase("checking SHA-256")
+        _verify(fetched, hashes[filename], f"https://huggingface.co/{repo_id}/{filename}")
+        shutil.move(str(fetched), str(local_path))
+    logger.info("Downloaded %s from HuggingFace %s at %s", filename, repo_id, revision[:12])
     return local_path
 
 
