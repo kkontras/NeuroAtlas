@@ -30,6 +30,7 @@ from neuroatlas.extensions.datasets.dataio.isruc import (
 )
 
 from .base import BenchmarkDataModule
+from .._missing import require_recordings
 
 logger = logging.getLogger(__name__)
 
@@ -285,6 +286,7 @@ class ISRUCBenchmarkDataModule(BenchmarkDataModule):
         self._compute_recording_stats = compute_recording_stats
         self._subset_filter = set(subset_filter) if subset_filter else None
 
+        self._data_root = data_root
         self._all_records = scan_isruc_subjects(data_root, subgroups=subgroups)
 
         # Prevalence filtering for multi-class diagnosis.
@@ -446,6 +448,8 @@ class ISRUCBenchmarkDataModule(BenchmarkDataModule):
         return True
 
     def full_embedding_dataloader(self) -> _LoaderAdapter:
+        # an empty folder would otherwise give an empty embedding cache
+        require_recordings("isruc", self._all_records, self._data_root)
         if self.embed_chunk is not None:
             from neuroatlas.benchmarking_helpers.registry.contracts import chunk_records
             records = chunk_records(self._all_records, *self.embed_chunk)

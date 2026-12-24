@@ -611,6 +611,7 @@ class MrOSRawBrainAgeDataModule(BenchmarkDataModule):
             "crop_wake_mins": crop_wake_mins,
         }
         super().__init__(name="mros_raw_brain_age", metadata=meta)
+        self._label_mode = kwargs.get("label_mode")
 
         root = Path(data_root)
         self._data_root = root
@@ -730,6 +731,10 @@ class MrOSRawBrainAgeDataModule(BenchmarkDataModule):
         features = np.asarray(payload.features)
         labels = np.asarray(payload.labels)
         metadata_list = list(payload.metadata)
+        # The global cache labels every epoch with the subject's age (brain
+        # age); sleep staging reads the stage each row keeps in its metadata.
+        if self._label_mode == "sleep_stage":
+            labels = np.asarray([int(m["sleep_stage"]) for m in metadata_list], dtype=np.int64)
 
         result = {}
         for split_name in ("train", "val", "test"):

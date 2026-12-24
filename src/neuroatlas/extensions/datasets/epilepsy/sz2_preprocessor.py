@@ -52,6 +52,8 @@ SZ2_CHANNEL_ALIAS: Dict[str, str] = {
     "EEG T5":  "T5",  "EEG O1":  "O1",  "EEG O2":  "O2",  "EEG P4":  "P4",
     "EEG P3":  "P3",  "EEG Pz":  "PZ",  "EEG Fp1": "FP1", "EEG Fp2": "FP2",
     "EEG Cz":  "CZ",  "EEG C3":  "C3",  "EEG C4":  "C4",
+    # 10-10 names of the temporal and parietal electrodes, used by some sites
+    "EEG T8":  "T4",  "EEG P8":  "T6",  "EEG T7":  "T3",  "EEG P7":  "T5",
 }
 
 # Channel label substrings that indicate a non-EEG or artefact channel to skip.
@@ -120,6 +122,10 @@ def _read_sz2_edf_to_unipolar19(
     ch_map: Dict[str, Tuple[np.ndarray, float]] = {}
     for sig in edf.signals:
         raw_label = str(sig.label).strip()
+        # Some sites write the common reference into the label ("EEG Fp1-REF",
+        # "EEG Fp1-Ref"): drop it so the channel maps like everywhere else.
+        if raw_label.upper().endswith("-REF"):
+            raw_label = raw_label[:-4].strip()
 
         # Skip channels matching skip keywords
         if any(kw in raw_label.lower() for kw in SZ2_SKIP_KEYWORDS):

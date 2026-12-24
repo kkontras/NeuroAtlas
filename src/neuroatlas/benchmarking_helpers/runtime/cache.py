@@ -184,18 +184,22 @@ def merge_embedding_chunks(cache_dir: Path) -> bool:
         if cache_exists(cache_dir):
             return True
 
-        all_features, all_labels, all_items = [], [], []
-        for i in range(n_chunks):
-            chunk = found[i]
-            all_features.append(np.load(chunk / "features.npy"))
-            all_labels.append(np.load(chunk / "labels.npy"))
-            with open(chunk / "items.json", "r", encoding="utf-8") as fh:
-                all_items.extend(json.load(fh))
-
-        np.save(cache_dir / "features.npy", np.concatenate(all_features, axis=0))
-        np.save(cache_dir / "labels.npy", np.concatenate(all_labels, axis=0))
-        with open(cache_dir / "items.json", "w", encoding="utf-8") as fh:
-            json.dump(all_items, fh, indent=2, cls=_NumpyEncoder)
+        # Stream the chunks into the merged cache one at a time: holding every
+        # chunk's window records at once needs several times the size of the
+        # records on disk (hundreds of GB for Epilepsiae).
+        with open(cache_dir / "items.json.tmp", "w", encoding="utf-8") as fh:
+            fh.write("[")
+            first = True
+            for i in range(n_chunks):
+                with open(found[i] / "items.json", "r", encoding="utf-8") as src:
+                    items = json.load(src)
+                for item in items:
+                    fh.write("\n" if first else ",\n")
+                    fh.write(json.dumps(item, cls=_NumpyEncoder))
+                    first = False
+                del items
+            fh.write("\n]\n")
+        os.replace(cache_dir / "items.json.tmp", cache_dir / "items.json")
 
         # Copy metadata from chunk 0.
         meta_src = found[0] / "metadata.json"
@@ -203,7 +207,26 @@ def merge_embedding_chunks(cache_dir: Path) -> bool:
             import shutil
             shutil.copy2(meta_src, cache_dir / "metadata.json")
 
-        total_rows = sum(f.shape[0] for f in all_features)
+        # features and labels last, each under a temporary name: the cache
+        # counts as present once both exist
+        feats = [np.load(found[i] / "features.npy", mmap_mode="r") for i in range(n_chunks)]
+        total_rows = sum(f.shape[0] for f in feats)
+        with open(cache_dir / "features.npy.tmp", "wb") as fh:
+            out = np.lib.format.open_memmap(
+                fh.name, mode="w+", dtype=np.result_type(*feats),
+                shape=(total_rows, *feats[0].shape[1:]))
+        row = 0
+        for f in feats:
+            out[row:row + f.shape[0]] = f
+            row += f.shape[0]
+        out.flush()
+        del out, feats
+        os.replace(cache_dir / "features.npy.tmp", cache_dir / "features.npy")
+        labels = np.concatenate([np.load(found[i] / "labels.npy") for i in range(n_chunks)], axis=0)
+        with open(cache_dir / "labels.npy.tmp", "wb") as fh:
+            np.save(fh, labels)
+        os.replace(cache_dir / "labels.npy.tmp", cache_dir / "labels.npy")
+
         logging.getLogger(__name__).info("merged %d chunks into %d rows at %s",
                                          n_chunks, total_rows, cache_dir)
         return True

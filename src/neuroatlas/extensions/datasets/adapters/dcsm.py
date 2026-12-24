@@ -24,6 +24,7 @@ from neuroatlas.extensions.datasets.dataio.dcsm import (
 
 from ._runtime_keys import SLEEP_STAGE_ONLY
 from .base import BenchmarkDataModule
+from .._missing import require_recordings
 
 
 # ---------------------------------------------------------------------------
@@ -177,6 +178,7 @@ class DCSMBenchmarkDataModule(BenchmarkDataModule):
         self._num_folds = num_folds
         self._compute_recording_stats = compute_recording_stats
 
+        self._data_root = data_root
         self._all_records = scan_dcsm_subjects(data_root)
 
         # Compute fold assignments (cheap — just shuffle + chunk)
@@ -280,6 +282,8 @@ class DCSMBenchmarkDataModule(BenchmarkDataModule):
         return True
 
     def full_embedding_dataloader(self) -> _LoaderAdapter:
+        # an empty folder would otherwise give an empty embedding cache
+        require_recordings("dcsm", self._all_records, self._data_root)
         if self.embed_chunk is not None:
             from neuroatlas.benchmarking_helpers.registry.contracts import chunk_records
             records = chunk_records(self._all_records, *self.embed_chunk)

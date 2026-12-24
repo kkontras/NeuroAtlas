@@ -51,8 +51,10 @@ def read_ages(path: Path, id_column: str, age_column: str) -> Tuple[Dict[str, fl
     """``({subject id: age in years}, the ids whose age cell is empty)`` from
     the table at *path*.
 
-    Raises ``ValueError`` when the table lacks either column, or gives one
-    subject two different ages (the join would then be ambiguous).
+    A subject with several rows (repeat nights or visits) gets the mean of its
+    ages when they lie within five years of each other; ages further apart
+    cannot belong to one subject's nights, so that subject counts as having no
+    age. Raises ``ValueError`` when the table lacks either column.
     """
     import pandas as pd
 
@@ -63,6 +65,7 @@ def read_ages(path: Path, id_column: str, age_column: str) -> Tuple[Dict[str, fl
         raise ValueError(f"{Path(path).name} has no {' or '.join(missing)} column")
     ages: Dict[str, float] = {}
     empty: List[str] = []
+    seen: Dict[str, List[float]] = {}
     for raw_id, raw_age in zip(table[id_column], table[age_column]):
         key = subject_key(raw_id)
         if key is None:
@@ -71,8 +74,11 @@ def read_ages(path: Path, id_column: str, age_column: str) -> Tuple[Dict[str, fl
         if pd.isna(age):
             empty.append(key)
             continue
-        if key in ages and ages[key] != float(age):
-            raise ValueError(f"{Path(path).name} gives {id_column} {key} two ages: "
-                             f"{ages[key]:g} and {float(age):g}")
-        ages[key] = float(age)
-    return ages, [k for k in empty if k not in ages]
+        # A subject can have several rows (repeat nights or visits).
+        seen.setdefault(key, []).append(float(age))
+    for key, vals in seen.items():
+        if max(vals) - min(vals) <= 5.0:
+            ages[key] = sum(vals) / len(vals)   # nights or visits a few years apart
+        else:
+            empty.append(key)                   # contradictory ages: treat as unknown
+    return ages, [k for k in dict.fromkeys(empty) if k not in ages]

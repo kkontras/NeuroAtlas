@@ -95,8 +95,12 @@ def scan_mass_subjects(
     subsets: Sequence[int] = SUBSETS,
 ) -> List[SubjectRecord]:
     """Scan MASS subset directories for PSG + annotation EDF pairs."""
+    from neuroatlas.extensions.datasets._layout import descend
+
     records: List[SubjectRecord] = []
-    root = Path(data_root)
+    # the subset folders sit under MASS/Original in the distributed archive:
+    # a data root set one or two levels above them still finds them
+    root = descend(data_root, ["Original", "MASS/Original", "*/Original"], "SS0*")
     for subset_num in subsets:
         subset_dir = root / f"SS0{subset_num}"
         if not subset_dir.is_dir():

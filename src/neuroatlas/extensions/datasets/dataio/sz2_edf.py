@@ -312,6 +312,9 @@ class SeizeIt2EDFDataset(Dataset):
             "channels": ch_names,
             "montage": self._montage,
             "normalize": self._normalize,
+            # MODEL_CONTRACTS §0: explicit unit and rate, as in sz1
+            "unit": "uV",
+            "sampling_rate": TARGET_FS,
             "fs": TARGET_FS,
             "window_s": self._window_s,
             "stride_s": self._stride_s,

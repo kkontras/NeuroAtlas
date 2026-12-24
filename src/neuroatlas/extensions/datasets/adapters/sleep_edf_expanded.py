@@ -19,6 +19,7 @@ from neuroatlas.extensions.datasets.dataio.sleep_edf_expanded import (
 )
 
 from .base import BenchmarkDataModule
+from .._missing import require_recordings
 
 
 # ---------------------------------------------------------------------------
@@ -278,6 +279,7 @@ class SleepEDFExpandedBenchmarkDataModule(BenchmarkDataModule):
         if folds_manifest:
             meta["folds_manifest"] = folds_manifest
 
+        self._data_root = data_root
         self._all_records = scan_sleep_edf_expanded_subjects(data_root)
 
         self._fold_assignments: Dict[str, Dict[str, str]] = {}
@@ -409,6 +411,8 @@ class SleepEDFExpandedBenchmarkDataModule(BenchmarkDataModule):
         return True
 
     def full_embedding_dataloader(self) -> _LoaderAdapter:
+        # an empty folder would otherwise give an empty embedding cache
+        require_recordings("sleep_edf_expanded", self._all_records, self._data_root)
         if self.embed_chunk is not None:
             from neuroatlas.benchmarking_helpers.registry.contracts import chunk_records
             records = chunk_records(self._all_records, *self.embed_chunk)

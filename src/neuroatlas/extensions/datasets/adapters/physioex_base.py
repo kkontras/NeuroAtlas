@@ -97,19 +97,57 @@ class _PhysioExSplitDataset(Dataset):
 
 # ---------------------------------------------------------------------------
 # Collation: physioex → benchmark batch contract
+#
+# A recording without one of the requested channels gets a zero-filled slot
+# under the key ``__missing_<request>_<i>``. It is named after the first of
+# these electrodes the recording does not have, so the zero channel sits at an
+# electrode that is really absent instead of under an empty name.
+_ABSENT_ELECTRODES = ("C4", "C3", "F4", "F3", "O2", "O1", "T4", "T3", "P4", "P3", "Fp2", "Fp1")
+
+
+def _standard_names(order: Sequence[str],
+                    to_standard: Optional[Dict[str, str]] = None) -> List[str]:
+    """The standard 10-20 name of each channel key of one item."""
+    to_standard = to_standard or {}
+    names: List[Optional[str]] = [
+        None if str(ch).startswith("__missing_") else to_standard.get(ch, _strip_to_standard(ch))
+        for ch in order
+    ]
+    free = [e for e in _ABSENT_ELECTRODES if e not in names]
+    out: List[str] = []
+    for i, name in enumerate(names):
+        if name is None:
+            name = free.pop(0) if free else f"absent{i}"
+        out.append(name)
+    return out
+
+
 # ---------------------------------------------------------------------------
+
+_COHORT_RATE: Dict[str, float] = {}
+
 
 def _collate_physioex(batch: List[Dict[str, Any]],
                       to_standard: Optional[Dict[str, str]] = None,
                       dataset_name: str = "unknown") -> Dict[str, Any]:
     """Convert physioex per-item dicts to EEGBenchmarks batch contract."""
     channel_order = batch[0]["channel_order"]
+    std_order = _standard_names(channel_order, to_standard)
 
     signals_list, labels_list, meta_list = [], [], []
 
     for item in batch:
         channels = []
-        for ch_key in channel_order:
+        # Recordings of one cohort can store a requested channel under
+        # different keys (a C4 and an M1 signal in one, a single C4-M1 signal
+        # in another). Read each item's own keys, in the order of the first
+        # item's standard names, so every row of the batch has the same layout.
+        item_order = item.get("channel_order", channel_order)
+        if list(item_order) != list(channel_order):
+            by_std = dict(zip(_standard_names(item_order, to_standard), item_order))
+            if all(w in by_std for w in std_order):
+                item_order = [by_std[w] for w in std_order]
+        for ch_key in item_order:
             sig = item["signals"][ch_key]
             if sig.ndim == 2:
                 sig = sig[0]
@@ -123,15 +161,14 @@ def _collate_physioex(batch: List[Dict[str, Any]],
         labels_list.append(label)
 
         subject_info = item.get("subject", {})
-        if to_standard:
-            std_names = [to_standard.get(ch, _strip_to_standard(ch)) for ch in channel_order]
-        else:
-            std_names = [_strip_to_standard(ch) for ch in channel_order]
+        std_names = list(std_order)
 
         # Read sampling rate and unit from physioex channel_info
         ch_info = item.get("channel_info", {})
-        first_ch_info = ch_info.get(channel_order[0], {}) if ch_info else {}
-        fs_out = first_ch_info.get("fs_out", None)
+        # the rate of the first channel the recording has: a zero-filled
+        # slot for a channel it lacks carries no channel_info
+        fs_out = next((ch_info[ch]["fs_out"] for ch in channel_order
+                       if ch_info and ch_info.get(ch, {}).get("fs_out") is not None), None)
         # physioex converts all signals to µV during EDF reading (_unit_scale_to_uv)
         unit = "uV"
 
@@ -148,6 +185,19 @@ def _collate_physioex(batch: List[Dict[str, Any]],
             meta_entry["sampling_rate"] = float(fs_out)
 
         meta_list.append(meta_entry)
+
+    # A recording with none of the requested channels has only zero-filled
+    # slots, so it carries no rate of its own. Every recording of a cohort is
+    # resampled to one rate: take it from the batch, else from an earlier batch
+    # of this cohort, else from the window length (30-second epochs).
+    rates = [m["sampling_rate"] for m in meta_list if "sampling_rate" in m]
+    if rates:
+        _COHORT_RATE[dataset_name] = rates[0]
+    fallback = _COHORT_RATE.get(dataset_name)
+    for m, sig in zip(meta_list, signals_list):
+        if "sampling_rate" not in m:
+            m["sampling_rate"] = float(fallback if fallback is not None
+                                       else sig.shape[-1] / 30.0)
 
     eeg_tensor = torch.stack(signals_list, dim=0)
     label_tensor = torch.stack(labels_list, dim=0)
