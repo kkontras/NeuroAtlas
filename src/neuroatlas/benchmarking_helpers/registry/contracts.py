@@ -135,6 +135,14 @@ class CheckpointSpec:
     wrapper_name: str = ""
     status: str = "planned"
     notes: str = ""
+    recording_statistics: Optional[str] = None
+    """Statistics the wrapper needs from a first pass over each dataset
+    before it can embed it, or None. ``"robust_quartiles"`` (UBM): each
+    recording's per-channel quartiles. The runner collects them once per
+    dataset and benchmark configuration, under ``<cache root>/model_statistics``,
+    and passes the file to the wrapper
+    (``runtime_overrides["recording_statistics_file"]``).
+    """
     runtime_overrides: Dict[str, Any] = field(default_factory=dict)
     """Opaque per-run knobs consumed by the wrapper (not the runner).
 

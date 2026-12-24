@@ -68,6 +68,7 @@ Some models and datasets need more packages:
 | Chronos | `pip install "neuroatlas-bench[ts]"` |
 | MOMENT | the line above, then `pip install --no-deps "momentfm==0.1.4"` |
 | Moirai | a separate environment from `requirements-tsfm.txt` (Python 3.10, torch 2.4.1) |
+| UBM | `universal-brain` in a separate environment (Python 3.12), named by the `ubm_python` setting |
 | the 14 MOABB BCI datasets | `pip install "neuroatlas-bench[bci]"`, then `pip install --no-deps "moabb==1.2.0"` |
 
 === "BCI datasets (MOABB)"
@@ -88,6 +89,17 @@ Some models and datasets need more packages:
 
     Moirai needs an older PyTorch and has its own environment (Python 3.10, torch 2.4.1),
     described in `requirements-tsfm.txt`.
+
+=== "UBM"
+
+    The Universal Brain Model needs Python 3.12 and numpy 2. NeuroAtlas runs it from an
+    environment of its own:
+
+    ```bash
+    python3.12 -m venv ~/ubm-env
+    ~/ubm-env/bin/pip install universal-brain
+    neuroatlas config set ubm_python ~/ubm-env/bin/python
+    ```
 
 `--no-deps` keeps the old pins that moabb 1.2.0 and momentfm declare from downgrading the rest of
 the stack. Both run correctly with it. `pip check` will still list those declared pins.

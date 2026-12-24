@@ -51,7 +51,7 @@ neuroatlas config show
 
 ### config set
 
-Change one setting. KEY is data_root, cache_root, output_root, models_root or a dataset folder such as chbmit.bids_root. `neuroatlas data status DATASET` shows the key a dataset reads.
+Change one setting. KEY is data_root, cache_root, output_root, models_root, a dataset folder such as chbmit.bids_root, or ubm_python (the Python of the environment the UBM models run in). `neuroatlas data status DATASET` shows the key a dataset reads.
 
 Usage: `neuroatlas config set key value`
 

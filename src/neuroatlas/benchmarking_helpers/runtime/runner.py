@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import functools
+import hashlib
 import json
 import logging
 import os
@@ -788,6 +789,106 @@ class BenchmarkRunner:
             return False
         return cache_exists(Path(path))
 
+    # ------------------------------------------------------------------
+    # recording statistics (CheckpointSpec.recording_statistics)
+    # ------------------------------------------------------------------
+
+    def _statistics_path(self, checkpoint_spec, dataset_name: str, dataset_config: Dict[str, Any],
+                         task_name: str) -> Path:
+        """Where the statistics of one dataset configuration live: one file per
+        dataset, benchmark configuration (fold aside) and subject chunk, shared
+        by every checkpoint of the family."""
+        parts = {
+            "dataset": dataset_name,
+            "task": task_name,
+            "statistics": checkpoint_spec.recording_statistics,
+            "family": checkpoint_spec.model_family,
+            "config": {k: v for k, v in dataset_config.items() if k not in ("fold", "seed", "seeds")},
+            "embed_chunk": list(self.embed_chunk) if self.embed_chunk is not None else None,
+        }
+        key = hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:16]
+        return (self.cache_root / "model_statistics" / checkpoint_spec.recording_statistics
+                / dataset_name / f"{key}.json")
+
+    def _load_with_statistics(self, checkpoint_spec, *, dataset_name: str, dataset_spec,
+                              dataset_config: Dict[str, Any], cmap: Optional[ChannelMap],
+                              task_name: str):
+        """The backbone of a model that scales by recording statistics, with
+        them: collected first if this dataset configuration has none yet."""
+        import dataclasses
+
+        path = self._statistics_path(checkpoint_spec, dataset_name, dataset_config, task_name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # several jobs may reach the same dataset at once: one collects, the
+        # others wait for its file
+        with open(path.with_suffix(".lock"), "a+") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            try:
+                if not path.is_file():
+                    self._collect_statistics(checkpoint_spec, path, dataset_name=dataset_name,
+                                             dataset_spec=dataset_spec,
+                                             dataset_config=dataset_config, cmap=cmap,
+                                             task_name=task_name)
+            finally:
+                fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+        overrides = {**(checkpoint_spec.runtime_overrides or {}),
+                     "recording_statistics_file": str(path)}
+        return _load_weights(dataclasses.replace(checkpoint_spec, runtime_overrides=overrides))
+
+    def _collect_statistics(self, checkpoint_spec, path: Path, *, dataset_name: str, dataset_spec,
+                            dataset_config: Dict[str, Any], cmap: Optional[ChannelMap],
+                            task_name: str) -> None:
+        """One extraction pass over the pair's windows, in the order the
+        embedding pass reads them, with the backbone collecting statistics
+        instead of embedding (no weights are loaded). Its embeddings go to a
+        scratch folder and are deleted; the statistics land at *path*."""
+        import dataclasses
+        import shutil
+        import tempfile
+
+        logger = logging.getLogger(__name__)
+        logger.info("%s/%s: collecting recording statistics into %s", dataset_name,
+                    checkpoint_spec.identifier, path)
+        scratch = Path(tempfile.mkdtemp(prefix=".collect-", dir=path.parent))
+        try:
+            out = scratch / "statistics.json"
+            spec = dataclasses.replace(
+                checkpoint_spec,
+                runtime_overrides={**(checkpoint_spec.runtime_overrides or {}),
+                                   "recording_statistics_out": str(out)})
+            datamodule, _ = self._prepare_pair(dataset_name, dict(dataset_config), spec, cmap,
+                                               load_weights=False)
+            spec = self._fit_checkpoint_to_window(datamodule, spec)
+            progress.current().phase("collecting recording statistics")
+            backbone = load_backbone(spec)
+            try:
+                evaluate_task(
+                    task_name,
+                    dataset_name=dataset_name,
+                    dataset_spec=dataset_spec,
+                    dataset_config=dataset_config,
+                    checkpoint_spec=spec,
+                    datamodule=datamodule,
+                    backbone=backbone,
+                    runner=self,
+                    probe_config=self._probe_config(),
+                    task_config=self._task_config(),
+                    seeds=self._effective_seeds(datamodule),
+                    probe_dir=scratch / "probe",
+                    cache_root=scratch / "cache",
+                    extract_only=True,
+                    embed_chunk=self.embed_chunk,
+                )
+            finally:
+                backbone.close()
+            if not out.is_file():
+                raise RuntimeError(f"{checkpoint_spec.identifier}: the statistics pass over "
+                                   f"{dataset_name} wrote no statistics")
+            os.replace(out, path)
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+        progress.current().phase("loading weights")
+
     def _run_one(self, dataset_name: str, dataset_config: Dict[str, Any], checkpoint_spec) -> BenchmarkResult:
         # what a message said deep inside the run names it by (pair.where)
         from .pair import working_on
@@ -840,6 +941,13 @@ class BenchmarkRunner:
             )
 
         dataset_config = self._pair_config(dataset_config, cmap, checkpoint_spec, dataset_name)
+        load = _load_weights
+        if getattr(checkpoint_spec, "recording_statistics", None):
+            # the model scales by statistics of each whole recording: a first
+            # pass collects them, once, before the weights are loaded
+            load = functools.partial(self._load_with_statistics, dataset_name=dataset_name,
+                                     dataset_spec=dataset_spec, dataset_config=dataset_config,
+                                     cmap=cmap, task_name=task_name)
 
         try:
             effective_extract_only = self.extract_only or self.embed_chunk is not None
@@ -865,10 +973,10 @@ class BenchmarkRunner:
                         task_name, dataset_name, checkpoint_spec, datamodule):
                     backbone = _PrecomputedStubBackbone(checkpoint_spec)
                 elif effective_extract_only:
-                    backbone = _load_weights(checkpoint_spec)
+                    backbone = load(checkpoint_spec)
                 else:
                     # probing: the weights only if the task has to extract
-                    backbone = _LazyBackbone(checkpoint_spec, _load_weights)
+                    backbone = _LazyBackbone(checkpoint_spec, load)
                 progress.current().phase("preparing the windows")
             from neuroatlas.extensions.tasks.linear_probe import (
                 require_cached_embeddings,

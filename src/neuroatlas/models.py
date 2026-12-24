@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from neuroatlas import _paths
+from neuroatlas import config as _config
 
 # source types ensure_checkpoint can fetch into a local path
 AUTO_SOURCES = {"github_release", "github_release_asset", "github_commit_files", "huggingface",
@@ -74,9 +75,9 @@ def state_word(state: Optional[str]) -> str:
 
 
 def source_word(source_type: Optional[str], family: Optional[str] = None) -> str:
-    """Where a checkpoint's weights come from, in words. REVE's untrained
-    control has no weights, but its config and code come from Hugging Face."""
-    if source_type == "random_init" and family == "reve":
+    """Where a checkpoint's weights come from, in words. REVE's and UBM's
+    untrained controls have no weights, but their config comes from Hugging Face."""
+    if source_type == "random_init" and family in ("reve", "ubm"):
         return "Hugging Face (config only)"
     return SOURCE_WORDS.get(str(source_type), str(source_type))
 
@@ -90,7 +91,9 @@ _HUB_CACHE_FAMILIES = {"chronos", "moirai", "moment"}
 # with the current one, so it goes in without its dependencies. Chronos 1.5.2+
 # accepts transformers 4.48-4.x (1.5.0, the TS-FM freeze, wanted <4.48).
 # uni2ts (Moirai) needs torch<2.5 and scipy~=1.11: it cannot share this
-# environment at all.
+# environment at all. universal-brain (UBM) needs Python >= 3.12 and numpy >= 2:
+# it lives in an environment of its own, which NeuroAtlas runs it from
+# (`ubm_python`), so it is looked for there.
 # family -> (module imported, distribution name, install command)
 PACKAGES = {
     "moment": ("momentfm", "momentfm", 'pip install --no-deps "momentfm==0.1.4"'),
@@ -98,6 +101,7 @@ PACKAGES = {
     "moirai": ("uni2ts", "uni2ts", "pip install -r requirements-tsfm.txt (in a separate Python "
                                    "3.10 environment, from your NeuroAtlas clone: uni2ts needs "
                                    "torch 2.4.1)"),
+    "ubm": ("universal_brain", "universal-brain", _config.UBM_SETUP),
 }
 
 # Per-checkpoint instructions for what `models download` cannot do on its own,
@@ -167,16 +171,65 @@ def hub_cached(repo_id: str, family: str) -> bool:
     return False
 
 
+def _found_in(python: str, module: str) -> bool:
+    """Whether *module* is importable by the interpreter *python* (looked up,
+    not imported)."""
+    import subprocess
+
+    try:
+        return subprocess.run(
+            [python, "-I", "-c", f"import importlib.util, sys; "
+                                 f"sys.exit(importlib.util.find_spec({module!r}) is None)"],
+            capture_output=True, timeout=60).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+_FOUND_IN: dict = {}
+
+
+def hub_file_cached(repo_id: str, filename: str, family: str) -> bool:
+    """A cached snapshot of *repo_id* that holds *filename*."""
+    folder = "models--" + repo_id.replace("/", "--")
+    for d in hub_cache_dirs(family):
+        snapshots = d / folder / "snapshots"
+        if snapshots.is_dir() and any((snap / filename).is_file() for snap in snapshots.iterdir()):
+            return True
+    return False
+
+
 def missing_package(family: str) -> Optional[str]:
-    """The distribution a family needs, when its module is not importable."""
+    """The distribution a family needs, when its module is not importable
+    (for UBM: by the interpreter ``ubm_python`` names)."""
     entry = PACKAGES.get(family)
     if entry is None:
         return None
+    if family == "ubm":
+        python = _config.ubm_python()
+        if python is None or not python.is_file():
+            return entry[1]
+        key = (str(python), entry[0])
+        if key not in _FOUND_IN:
+            _FOUND_IN[key] = _found_in(str(python), entry[0])
+        return None if _FOUND_IN[key] else entry[1]
     try:
         found = importlib.util.find_spec(entry[0]) is not None
     except (ImportError, ValueError):
         found = False
     return None if found else entry[1]
+
+
+def _not_installed(family: str) -> str:
+    """What `package missing` means for this family, in words."""
+    dist = PACKAGES[family][1]
+    if family == "ubm":
+        python = _config.ubm_python()
+        if python is None:
+            return f"ubm_python is not set ({dist} runs in an environment of its own)"
+        if not python.is_file():
+            return f"ubm_python is {python}, which does not exist"
+        return f"{dist} is not installed in {python} (ubm_python)"
+    return f"{dist} is not installed"
 
 
 def _manual_note(spec) -> str:
@@ -212,6 +265,15 @@ def _weights_status(spec, st: ModelStatus) -> None:
             base = Path(spec.checkpoint_path).parent
             st.notes.append("incomplete: missing " + ", ".join(
                 str(Path(p).relative_to(base)) for p in sources.lacking))
+        return
+    if spec.source_type == "random_init" and spec.model_family == "ubm":
+        # no weights, but the architecture is read from the release's config.json
+        if hub_file_cached(spec.source_reference, "config.json", spec.model_family):
+            st.state = "nothing needed"
+        else:
+            st.state = "auto"
+            st.notes.append(f"needs {spec.source_reference}'s config.json (no weights) from "
+                            f"huggingface.co")
         return
     if spec.source_type == "random_init":
         st.state = "nothing needed"
@@ -256,7 +318,7 @@ def status(spec) -> ModelStatus:
     package = missing_package(spec.model_family)
     if package:
         st.weights, st.state = st.state, "package missing"
-        st.notes.insert(0, f"{package} is not installed: {PACKAGES[spec.model_family][2]}"
+        st.notes.insert(0, f"{_not_installed(spec.model_family)}: {PACKAGES[spec.model_family][2]}"
                            f" (weights: {state_word(st.weights)})")
     return st
 
@@ -267,8 +329,7 @@ def weights_problem(st: ModelStatus) -> Optional[tuple]:
     if st.ready:
         return None
     if st.state == "package missing":
-        dist, command = PACKAGES[st.family][1], PACKAGES[st.family][2]
-        return f"{dist} is not installed", command
+        return _not_installed(st.family), PACKAGES[st.family][2]
     state = getattr(st, "weights", None) or st.state
     incomplete = next((n for n in st.notes if n.startswith("incomplete")), None)
     if state in ("auto", "hub"):
@@ -297,6 +358,11 @@ def download(spec) -> ModelStatus:
         from neuroatlas.extensions.models.backbones._checkpoint_download import fetch_reve_code
 
         fetch_reve_code(spec.checkpoint_path)
+        return status(spec)
+    if spec.source_type == "random_init" and spec.model_family == "ubm":
+        from huggingface_hub import hf_hub_download
+
+        hf_hub_download(spec.source_reference, "config.json")
         return status(spec)
     if (st.weights or st.state) == "hub":
         from huggingface_hub import snapshot_download

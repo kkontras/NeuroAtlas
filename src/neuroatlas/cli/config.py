@@ -74,9 +74,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     set_ = sub.add_parser("set", help="Change one setting.",
                           description="Change one setting. KEY is data_root, cache_root, "
-                                      "output_root, models_root or a dataset folder such as "
-                                      "chbmit.bids_root. `neuroatlas data status DATASET` "
-                                      "shows the key a dataset reads.")
+                                      "output_root, models_root, a dataset folder such as "
+                                      "chbmit.bids_root, or ubm_python (the Python of the "
+                                      "environment the UBM models run in). `neuroatlas data "
+                                      "status DATASET` shows the key a dataset reads.")
     set_.add_argument("key", help="Setting name, such as data_root or ucddb.data_root.")
     set_.add_argument("value", help="New value, usually a folder.")
 
@@ -238,6 +239,21 @@ def _set(args: argparse.Namespace, unset: bool = False) -> int:
             data.pop(key)
         else:
             data[key] = _abs(args.value)
+    elif key == "ubm_python":
+        if unset:
+            if key not in data:
+                print(_unset_message(key, path))
+                return 0
+            data.pop(key)
+        else:
+            # absolute, but not resolved: a virtual environment's python is a
+            # symlink, and the environment is chosen by the link, not its target
+            value = Path(os.path.abspath(os.path.expanduser(args.value)))
+            if not value.is_file():
+                _msg.error(f"ubm_python must be a Python interpreter; {value} is not a file",
+                           cfg.UBM_SETUP)
+                return 2
+            data[key] = str(value)
     elif "." in key:
         slug, _, sub_key = key.partition(".")
         paths = data.setdefault("dataset_paths", {})
@@ -289,7 +305,7 @@ def _set(args: argparse.Namespace, unset: bool = False) -> int:
     if unset:
         print(f"removed {key} from {path}")
     else:
-        value = data.get(key) if key in cfg.SETTINGS else \
+        value = data.get(key) if key in cfg.SETTINGS or key == "ubm_python" else \
             (data.get("dataset_paths") or {}).get(key.partition(".")[0], {}).get(
                 key.partition(".")[2])
         print(f"{key} = {value}  (saved in {path})")
@@ -376,6 +392,13 @@ def _show() -> int:
         for slug, block in sorted(paths.items()):
             for key, value in sorted(block.items()):
                 print(f"  {slug}.{key}  {value}  [{_state(Path(str(value)))}]")
+
+    ubm = cfg.ubm_python(data)
+    if ubm is not None:
+        origin = f"${cfg.UBM_PYTHON_ENV}" if os.environ.get(cfg.UBM_PYTHON_ENV) else "config file"
+        print("model environments")
+        print(f"  {'ubm python':<{width}}  {_home_relative(ubm)}  "
+              f"[{'found' if ubm.is_file() else 'missing'}] [{origin}]")
 
     print(DOWNLOADS_LINE)
 

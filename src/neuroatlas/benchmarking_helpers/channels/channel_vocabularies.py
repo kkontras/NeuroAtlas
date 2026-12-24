@@ -110,6 +110,8 @@ MODEL_VOCABULARIES: Dict[str, object] = {
     "labram": _STANDARD_1020_UPPER,
     "neurolm": _STANDARD_1020_UPPER,
     "reve": _REVE_POSITIONS,
+    # places names on MNE's 10-05 montage itself and leaves out what it cannot
+    "ubm": "any",
     "cbramod": "any",
     "biot": _BIOT_VOCABULARY,
     # Unmigrated / non-EEG models: accept anything (loader is permissive).
