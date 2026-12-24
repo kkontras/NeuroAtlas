@@ -23,6 +23,7 @@ Christos Chatzichristos<sup>1</sup>, Paul Pu Liang<sup>2</sup>, Maarten De Vos<s
 <p align="center">
 <a href="https://arxiv.org/abs/2605.14698">Paper</a> |
 <a href="https://kkontras.github.io/NeuroAtlas/">Documentation</a> |
+<a href="https://kkontras.github.io/writing/neuroatlas-ubm/">Blog: UBM on NeuroAtlas</a> |
 <a href="#citation">Citation</a>
 </p>
 
@@ -30,6 +31,7 @@ Christos Chatzichristos<sup>1</sup>, Paul Pu Liang<sup>2</sup>, Maarten De Vos<s
 
 ## Updates
 
+- **2026-12-24, blog post:** [How universal is the Universal Brain Model?](https://kkontras.github.io/writing/neuroatlas-ubm/) runs Meta's UBM through NeuroAtlas next to the models from the paper and MIND-EEG.
 - **2026-12-24, v0.2.0:** three more EEG foundation models, each with a random-weight copy: Meta's Universal Brain Model (UBM; xtiny, tiny, small, base), MIND-EEG (tiny, small, base, large) and AXON. Also eleven dataset reader and cache fixes.
 - **2026-10-09, v0.1.1:** first release on PyPI (`pip install neuroatlas-bench`).
 
