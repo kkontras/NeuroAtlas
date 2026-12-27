@@ -66,6 +66,10 @@ def _strip_to_standard(name: str) -> str:
 # Per-split dataset with label filtering
 # ---------------------------------------------------------------------------
 
+#: Items a split keeps in memory (about 50 kB each for four channels at 100 Hz).
+_RECENT_ITEMS = 1024
+
+
 class _PhysioExSplitDataset(Dataset):
     """View over a physioex dataset restricted to specific subjects,
     excluding epochs with invalid labels (label == -1)."""
@@ -76,6 +80,9 @@ class _PhysioExSplitDataset(Dataset):
         # sampler of the sequence models and the split by subject of the
         # embedding loop both read it, and the latter slices it.
         self._index = self._build_index(subject_ids)
+        # The last items read, by row of physio_ds: overlapping windows ask for
+        # the same epoch up to window_size times in a row.
+        self._recent: Dict[int, Any] = {}
 
     def _build_index(self, subject_ids: Sequence[str]) -> List[Tuple[str, int, int]]:
         id_set = set(subject_ids)
@@ -95,7 +102,14 @@ class _PhysioExSplitDataset(Dataset):
         return len(self._index)
 
     def __getitem__(self, idx: int):
-        return self._ds[self._index[idx][2]]
+        row = self._index[idx][2]
+        item = self._recent.get(row)
+        if item is None:
+            item = self._ds[row]
+            if len(self._recent) >= _RECENT_ITEMS:
+                self._recent.pop(next(iter(self._recent)))
+            self._recent[row] = item
+        return item
 
 
 # ---------------------------------------------------------------------------
