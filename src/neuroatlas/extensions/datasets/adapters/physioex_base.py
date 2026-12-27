@@ -11,7 +11,7 @@ import logging
 import re
 import sys
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -72,11 +72,14 @@ class _PhysioExSplitDataset(Dataset):
 
     def __init__(self, physio_ds, subject_ids: Sequence[str]):
         self._ds = physio_ds
-        self._indices = self._build_valid_indices(subject_ids)
+        # (recording, epoch number, row of physio_ds) of each item. The window
+        # sampler of the sequence models and the split by subject of the
+        # embedding loop both read it, and the latter slices it.
+        self._index = self._build_index(subject_ids)
 
-    def _build_valid_indices(self, subject_ids: Sequence[str]) -> List[int]:
+    def _build_index(self, subject_ids: Sequence[str]) -> List[Tuple[str, int, int]]:
         id_set = set(subject_ids)
-        valid: List[int] = []
+        index: List[Tuple[str, int, int]] = []
         for sid, start, end in self._ds._subject_ranges:
             if sid not in id_set:
                 continue
@@ -85,14 +88,14 @@ class _PhysioExSplitDataset(Dataset):
             n_items = end - start
             for local_idx in range(n_items):
                 if local_idx < len(labels) and 0 <= int(labels[local_idx]) <= 4:
-                    valid.append(start + local_idx)
-        return valid
+                    index.append((sid, local_idx, start + local_idx))
+        return index
 
     def __len__(self) -> int:
-        return len(self._indices)
+        return len(self._index)
 
     def __getitem__(self, idx: int):
-        return self._ds[self._indices[idx]]
+        return self._ds[self._index[idx][2]]
 
 
 # ---------------------------------------------------------------------------
