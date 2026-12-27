@@ -369,5 +369,17 @@ class SequentialDataModuleWrapper(BenchmarkDataModule):
             override_pad_mode="drop",
         )
 
+    def embedding_dataloader(self, split: str):
+        """The windows of one split ("train", "val", "test") for the linear probe,
+        cut as :meth:`full_embedding_dataloader` cuts them: for the datasets
+        without a global embedding cache (HMC, MESA, STAGES, HomePAP)."""
+        return self._wrap_loader(
+            getattr(self._base, f"{split}_dataloader")(),
+            shuffle=False,
+            override_stride=self._emb_stride,
+            override_target_idx=self._emb_target_idx,
+            override_pad_mode="drop",
+        )
+
     def split_global_embedding_payload(self, payload):
         return self._base.split_global_embedding_payload(payload)
