@@ -925,14 +925,18 @@ def evaluate_linear_probe(
             quiet.warn_once(logging.getLogger(__name__), f"embed-chunk:{dataset_name}",
                             "%s has no global embedding cache: --embed-chunk is ignored",
                             dataset_name)
+        # Sequence models: the stride and target epoch meant for embeddings, as
+        # in the global path above, not those of the native head.
+        split_loader = getattr(datamodule, "embedding_dataloader", None) or (
+            lambda split: getattr(datamodule, f"{split}_dataloader")())
         train_payload, train_paths = _extract_or_load_embeddings(
-            cache_root, dataset_name, "train", checkpoint_spec, backbone, datamodule.train_dataloader(), datamodule
+            cache_root, dataset_name, "train", checkpoint_spec, backbone, split_loader("train"), datamodule
         )
         val_payload, val_paths = _extract_or_load_embeddings(
-            cache_root, dataset_name, "val", checkpoint_spec, backbone, datamodule.val_dataloader(), datamodule
+            cache_root, dataset_name, "val", checkpoint_spec, backbone, split_loader("val"), datamodule
         )
         test_payload, test_paths = _extract_or_load_embeddings(
-            cache_root, dataset_name, "test", checkpoint_spec, backbone, datamodule.test_dataloader(), datamodule
+            cache_root, dataset_name, "test", checkpoint_spec, backbone, split_loader("test"), datamodule
         )
         cache_paths.update({f"train_{key}": value for key, value in train_paths.items()})
         cache_paths.update({f"val_{key}": value for key, value in val_paths.items()})
